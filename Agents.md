@@ -39,7 +39,7 @@ index.html  (단일 파일 SPA)
 
 ### 상태 관리 패턴
 - 최상위 `safeData` 객체가 모든 월별 데이터를 보유합니다.
-- 키 형식: `"YYYY-MM"` (월별 데이터), `"meta"` (설정), `"salary"`, `"portfolio"`, `"realEstate"`.
+- 키 형식: `"YYYY-MM"` (월별 데이터), `"meta"` (설정), `"salary"`, `"realEstate"`.
 - 하위 컴포넌트는 `onUpdate(newData)` 콜백을 통해 상태를 갱신합니다.
 - Firestore와 실시간 양방향 동기화 (기기 연동 키 UUID 기반).
 
@@ -100,7 +100,6 @@ index.html  (단일 파일 SPA)
 | `NetWorthGoalCard` | FIRE 목표 진행률 바. |
 | `CollapsibleCard` | 접을 수 있는 섹션 카드. `headerExtra` prop으로 우측 커스텀 요소 지원. |
 | `SalarySheet` | 연도별 연봉 입력·시각화 (Yungki / Sua). |
-| `PortfolioView` | 종목별 보유 현황 및 계좌 관리. |
 
 ---
 
@@ -205,3 +204,4 @@ our-vault/
 | 2026-08-13 | Dashboard YoY ↔ MoM 비교 토글 추가 |
 | 2026-08-13 | 자산 흐름 차트 기간 줌 (1Y/3Y/5Y/ALL) 추가 |
 | 2026-08-13 | **버그 수정**: YoY 계산에 `getPreviousMonth`(전월) 사용하던 문제를 전년 동월로 수정 |
+| 2026-12-01 | **투자(Portfolio) 탭 제거**: `InvestmentPortfolio` 및 관련 컴포넌트, `Portfolio_Raw` 시트 연동, 환율 API 호출 삭제 |
