@@ -186,13 +186,16 @@ Firestore
 
 ```
 our-vault/
-├── index.html          ← 앱 전체 (단일 파일)
+├── index.html          ← Vite 엔트리 (Tailwind CDN, Google API 스크립트)
+├── src/
+│   ├── main.jsx        ← React 마운트 진입점
+│   ├── App.jsx         ← 앱 전체 로직·컴포넌트
+│   └── components/     ← 분리된 컴포넌트
+├── style.css           ← 전역 스타일 (main.jsx에서 import)
+├── vite.config.js      ← Vite 설정
 ├── DESIGN.md           ← Toss 디자인 시스템 레퍼런스
 ├── blueprint.md        ← 초기 기획 문서
-├── Agents.md           ← 이 파일 (AI Agent 가이드)
-├── toss-theme.css      ← Toss 테마 CSS 초안
-├── concept-*.html      ← UI 컨셉 시안 파일들
-└── main.js / style.css ← 실험적 분리 파일 (미사용)
+└── Agents.md           ← 이 파일 (AI Agent 가이드)
 ```
 
 ---
@@ -205,3 +208,4 @@ our-vault/
 | 2026-08-13 | 자산 흐름 차트 기간 줌 (1Y/3Y/5Y/ALL) 추가 |
 | 2026-08-13 | **버그 수정**: YoY 계산에 `getPreviousMonth`(전월) 사용하던 문제를 전년 동월로 수정 |
 | 2026-12-01 | **투자(Portfolio) 탭 제거**: `InvestmentPortfolio` 및 관련 컴포넌트, `Portfolio_Raw` 시트 연동, 환율 API 호출 삭제 |
+| 2026-12-01 | **프로젝트 정리**: 레거시 HTML 백업, 마이그레이션 패치, 실험 파일, scratch/, .idx/, .vscode/, floorplan.html, .DS_Store 삭제 |
