@@ -2621,6 +2621,21 @@ import 'firebase/compat/firestore';
                 onUpdate(nextData);
             };
 
+            // 대출 현황·대출 추이 카드는 재무건전성 카드와 같은 높이로 맞춥니다(넓은 화면에서만).
+            const SYNC_HEIGHT_CARDS = ['loan_status', 'loan_trend'];
+            const [healthCardHeight, setHealthCardHeight] = useState(null);
+            const healthObserverRef = useRef(null);
+            const healthCardRef = useCallback((el) => {
+                if (healthObserverRef.current) { healthObserverRef.current.disconnect(); healthObserverRef.current = null; }
+                if (!el || typeof ResizeObserver === 'undefined') return;
+                const ro = new ResizeObserver(([entry]) => {
+                    const h = Math.round(entry.borderBoxSize?.[0]?.blockSize ?? entry.target.getBoundingClientRect().height);
+                    setHealthCardHeight(prev => (prev === h ? prev : h));
+                });
+                ro.observe(el);
+                healthObserverRef.current = ro;
+            }, []);
+
             const [draggedIndex, setDraggedIndex] = useState(null);
             const [draggableCardId, setDraggableCardId] = useState(null);
 
@@ -3224,8 +3239,8 @@ import 'firebase/compat/firestore';
                         const leaseRows = loanPieData.filter(l => l.isLease);
                         const debtTotal = debtRows.reduce((s, l) => s + l.value, 0);
                         return (
-                            <CollapsibleCard title="대출 현황" icon={Icons.CreditCard} className="h-full min-h-[256px]" headerExtra={<span className="text-[12px] text-slate-500 font-bold font-grotesk">{viewDate} 기준</span>}>
-                                <div className="flex flex-col h-full gap-3">
+                            <CollapsibleCard title="대출 현황" icon={Icons.CreditCard} className="h-full" headerExtra={<span className="text-[12px] text-slate-500 font-bold font-grotesk">{viewDate} 기준</span>}>
+                                <div className="flex flex-col h-full gap-3 overflow-y-auto custom-scrollbar pr-1 -mr-1">
                                     {debtRows.length === 0 ? <p className="text-sm text-slate-500">갚아야 할 대출이 없어요.</p> : <BarList rows={debtRows} />}
                                     {debtRows.length > 0 && (
                                         <div className="flex justify-between text-[13px] border-t border-white/10 pt-2">
@@ -3245,7 +3260,7 @@ import 'firebase/compat/firestore';
                     }
                     case 'loan_trend':
                         return (
-                            <CollapsibleCard title="대출 추이 (12개월)" icon={Icons.TrendingDown} className="h-full min-h-[240px]">
+                            <CollapsibleCard title="대출 추이 (12개월)" icon={Icons.TrendingDown} className="h-full min-h-[240px] lg:min-h-0">
                                 <div className="h-full">
                                     <ResponsiveContainer width="100%" height="100%">
                                         <LineChart data={loanTrendData}>
@@ -3345,17 +3360,19 @@ import 'firebase/compat/firestore';
                             <div className="text-slate-400 truncate">실현 <KRW value={ytdInvest.ytdStockProfit} /> · 배당 <KRW value={ytdInvest.ytdDividend} /></div>
                         </KpiCard>
                     </div>
-                    <div className="grid grid-cols-1 lg:grid-cols-6 gap-6 items-stretch">
+                    <div className="grid grid-cols-1 lg:grid-cols-6 gap-6 items-stretch" style={healthCardHeight ? { '--health-card-h': `${healthCardHeight}px` } : undefined}>
                         {packCardRows(cardOrder.filter(id => renderedCards[id])).map(([cardId, span]) => {
                             const cardContent = renderedCards[cardId];
                             const index = cardOrder.indexOf(cardId);
-                            const colSpanClass = `col-span-1 ${LG_SPAN[span]}`;
+                            const syncHeight = SYNC_HEIGHT_CARDS.includes(cardId) && healthCardHeight && renderedCards.financial_indicators;
+                            const colSpanClass = `col-span-1 ${LG_SPAN[span]}${syncHeight ? ' lg:h-[var(--health-card-h)]' : ''}`;
                             const isDraggable = draggableCardId === cardId;
                             const isBeingDragged = draggedIndex === index;
                             
                             return (
                                 <div 
                                     key={cardId}
+                                    ref={cardId === 'financial_indicators' ? healthCardRef : undefined}
                                     draggable={isDraggable}
                                     onDragStart={(e) => handleDragStart(e, index)}
                                     onDragOver={(e) => handleDragOver(e, index)}
