@@ -209,14 +209,6 @@ import 'firebase/compat/firestore';
             PENSION:       { label: 'Pension',     color: '#EC4899', bg: 'bg-pink-500/10',    text: 'text-pink-400' }  
         };
 
-        const REAL_ESTATE_CATEGORIES = {
-            APARTMENT: { label: 'Apartment', bg: 'bg-indigo-500/10', text: 'text-indigo-400' },
-            OFFICETEL: { label: 'Officetel', bg: 'bg-blue-500/10', text: 'text-blue-400' },
-            COMMERCIAL: { label: 'Commercial/Office', bg: 'bg-emerald-500/10', text: 'text-emerald-400' },
-            LAND: { label: 'Land', bg: 'bg-amber-500/10', text: 'text-amber-400' },
-            OTHER: { label: 'Other', bg: 'bg-slate-500/10', text: 'text-slate-400' }
-        };
-
         const BUDGET_CATEGORIES = {
             INCOME:  { label: 'Income', type: 'income',  bg: 'bg-sky-500/10',  text: 'text-sky-400' },
             SAVING:  { label: 'Savings', type: 'expense', bg: 'bg-teal-500/10',  text: 'text-teal-400' }, 
@@ -1210,14 +1202,6 @@ import 'firebase/compat/firestore';
             const prevMonthKey = getPreviousMonth(viewDate);
             const prevData = safeData[prevMonthKey] || null;
 
-            const reStats = useMemo(() => {
-                const list = safeData.realEstate || [];
-                return {
-                    totalValue: list.reduce((acc, item) => acc + (evaluateFormula(item.currentValue) || 0), 0),
-                    ownedDebt: list.filter(i => i.ownershipType === 'OWN' || !i.ownershipType).reduce((acc, i) => acc + (evaluateFormula(i.loan) || 0) + (evaluateFormula(i.deposit) || 0), 0)
-                };
-            }, [safeData.realEstate]);
-
             const calcTotals = (monthData, meta) => {
                 if (!monthData) return null;
                 const assets  = (monthData.assets  || []).filter(a => !isItemHidden(a, 'assets',  meta)).reduce((s, a) => s + (evaluateFormula(a.value)  || 0), 0);
@@ -1228,15 +1212,13 @@ import 'firebase/compat/firestore';
                 const liquid  = (monthData.assets  || []).filter(a => normalizeCategory(a.category, 'assets') === 'SAVINGS' && !isItemHidden(a, 'assets',  meta)).reduce((s, a) => s + (evaluateFormula(a.value)  || 0), 0);
                 const stockPnl  = (monthData.stockProfit || []).filter(i => i.category === 'STOCK_PROFIT' && !isItemHidden(i, 'stockProfit', meta)).reduce((s, i) => s + (evaluateFormula(i.profit)   || 0), 0);
                 const dividend  = (monthData.stockProfit || []).filter(i => i.category === 'DIVIDEND'     && !isItemHidden(i, 'stockProfit', meta)).reduce((s, i) => s + (evaluateFormula(i.dividend) || 0), 0);
-                const totalAssetsWithRE = assets + reStats.totalValue;
-                const totalLoansWithRE  = loans  + reStats.ownedDebt;
-                return { assets: totalAssetsWithRE, loans: totalLoansWithRE, netWorth: totalAssetsWithRE - totalLoansWithRE, income, expense, invest, liquid, stockPnl, dividend };
+                return { assets, loans, netWorth: assets - loans, income, expense, invest, liquid, stockPnl, dividend };
             };
 
-            const curr = useMemo(() => calcTotals(currentData, safeData.meta), [currentData, safeData.meta, reStats, viewDate]);
-            const prev = useMemo(() => calcTotals(prevData,    safeData.meta), [prevData,    safeData.meta, reStats]);
+            const curr = useMemo(() => calcTotals(currentData, safeData.meta), [currentData, safeData.meta, viewDate]);
+            const prev = useMemo(() => calcTotals(prevData,    safeData.meta), [prevData,    safeData.meta]);
 
-            const hasAssets = (currentData.assets || []).length > 0 || reStats.totalValue > 0;
+            const hasAssets = (currentData.assets || []).length > 0;
             const hasBudget = (currentData.budget || []).length > 0;
             const isReportReady = hasAssets && hasBudget;
 
@@ -1416,16 +1398,6 @@ import 'firebase/compat/firestore';
             });
             const [selectedMonth, setSelectedMonth] = useState(null);
 
-            // 부동산 통계 (PerformanceReport와 동일한 로직)
-            const reStats = useMemo(() => {
-                const list = safeData.realEstate || [];
-                return {
-                    totalValue: list.reduce((acc, item) => acc + (evaluateFormula(item.currentValue) || 0), 0),
-                    ownedDebt: list.filter(i => i.ownershipType === 'OWN' || !i.ownershipType)
-                        .reduce((acc, i) => acc + (evaluateFormula(i.loan) || 0) + (evaluateFormula(i.deposit) || 0), 0)
-                };
-            }, [safeData.realEstate]);
-
             // 월별 지표 계산
             const calcMonthMetrics = (monthKey) => {
                 const monthData = safeData[monthKey];
@@ -1438,8 +1410,8 @@ import 'firebase/compat/firestore';
                 const liquid   = (monthData.assets  || []).filter(a => normalizeCategory(a.category, 'assets') === 'SAVINGS' && !isItemHidden(a, 'assets',  meta)).reduce((s, a) => s + (evaluateFormula(a.value)  || 0), 0);
                 const stockPnl = (monthData.stockProfit || []).filter(i => i.category === 'STOCK_PROFIT' && !isItemHidden(i, 'stockProfit', meta)).reduce((s, i) => s + (evaluateFormula(i.profit)   || 0), 0);
                 const dividend = (monthData.stockProfit || []).filter(i => i.category === 'DIVIDEND'     && !isItemHidden(i, 'stockProfit', meta)).reduce((s, i) => s + (evaluateFormula(i.dividend) || 0), 0);
-                const totalAssets  = assets + reStats.totalValue;
-                const totalLoans   = loans  + reStats.ownedDebt;
+                const totalAssets  = assets;
+                const totalLoans   = loans;
                 const netWorth = totalAssets - totalLoans;
                 const savingsRate  = income > 0 ? ((income - expense) / income) * 100 : null;
                 const investRate   = income > 0 ? (invest / income) * 100 : null;
@@ -1477,7 +1449,7 @@ import 'firebase/compat/firestore';
                           :               { label: 'C',  color: 'text-rose-400', bg: 'bg-rose-500/10', border: 'border-rose-500/30', emoji: '🚨' };
                 }
                 return { monthKey, month: i + 1, metrics, prevMetrics, netWorthDelta, assetGrowth, score, grade };
-            }), [selectedYear, safeData, reStats]);
+            }), [selectedYear, safeData]);
 
             // 연간 KPI 계산
             const annualKPI = useMemo(() => {
@@ -1709,16 +1681,16 @@ import 'firebase/compat/firestore';
                                 const curr = (() => {
                                     const mData = safeData[selectedMonth];
                                     if (!mData) return null;
-                                    const assets = (mData.assets || []).filter(a => !isItemHidden(a, 'assets', meta)).reduce((s, a) => s + (evaluateFormula(a.value) || 0), 0) + reStats.totalValue;
-                                    const loans  = (mData.loans  || []).filter(l => normalizeCategory(l.category, 'loans') !== 'LEASE' && !isItemHidden(l, 'loans', meta)).reduce((s, l) => s + (evaluateFormula(l.amount) || 0), 0) + reStats.ownedDebt;
+                                    const assets = (mData.assets || []).filter(a => !isItemHidden(a, 'assets', meta)).reduce((s, a) => s + (evaluateFormula(a.value) || 0), 0);
+                                    const loans  = (mData.loans  || []).filter(l => normalizeCategory(l.category, 'loans') !== 'LEASE' && !isItemHidden(l, 'loans', meta)).reduce((s, l) => s + (evaluateFormula(l.amount) || 0), 0);
                                     return { assets, loans, netWorth: assets - loans };
                                 })();
                                 const prevKey = getPreviousMonth(selectedMonth);
                                 const prev = (() => {
                                     const mData = safeData[prevKey];
                                     if (!mData) return null;
-                                    const assets = (mData.assets || []).filter(a => !isItemHidden(a, 'assets', meta)).reduce((s, a) => s + (evaluateFormula(a.value) || 0), 0) + reStats.totalValue;
-                                    const loans  = (mData.loans  || []).filter(l => normalizeCategory(l.category, 'loans') !== 'LEASE' && !isItemHidden(l, 'loans', meta)).reduce((s, l) => s + (evaluateFormula(l.amount) || 0), 0) + reStats.ownedDebt;
+                                    const assets = (mData.assets || []).filter(a => !isItemHidden(a, 'assets', meta)).reduce((s, a) => s + (evaluateFormula(a.value) || 0), 0);
+                                    const loans  = (mData.loans  || []).filter(l => normalizeCategory(l.category, 'loans') !== 'LEASE' && !isItemHidden(l, 'loans', meta)).reduce((s, l) => s + (evaluateFormula(l.amount) || 0), 0);
                                     return { assets, loans, netWorth: assets - loans };
                                 })();
                                 if (!curr) return null;
@@ -2564,32 +2536,22 @@ import 'firebase/compat/firestore';
                 return getSalaryLevel(salaryGrandTotal);
             }, [salaryGrandTotal]);
 
-            const reStats = useMemo(() => {
-                const list = safeData.realEstate || [];
-                return {
-                    totalValue: list.reduce((acc, item) => acc + (evaluateFormula(item.currentValue) || 0), 0),
-                    totalDebt: list.reduce((acc, item) => acc + (evaluateFormula(item.loan) || 0) + (evaluateFormula(item.deposit) || 0), 0),
-                    ownedDebt: list.filter(item => item.ownershipType === 'OWN' || !item.ownershipType).reduce((acc, item) => acc + (evaluateFormula(item.loan) || 0) + (evaluateFormula(item.deposit) || 0), 0)
-                };
-            }, [safeData.realEstate]);
-
             const assetBreakdown = Object.keys(ASSET_CATEGORIES).map(catKey => {
                 let sum = (currentData.assets || []).filter(a => normalizeCategory(a.category, 'assets') === catKey && !isItemHidden(a, 'assets', safeData.meta)).reduce((acc, cur) => acc + (evaluateFormula(cur.value) || 0), 0);
-                if (catKey === 'REAL_ESTATE') sum += reStats.totalValue;
                 return { label: ASSET_CATEGORIES[catKey].label, value: sum };
             }).filter(i => i.value > 0);
 
-            const totalAssets = (currentData.assets || []).filter(a => !isItemHidden(a, 'assets', safeData.meta)).reduce((acc, cur) => acc + (evaluateFormula(cur.value) || 0), 0) + reStats.totalValue;
-            const prevTotalAssets = prevYearData ? (prevYearData.assets || []).filter(a => !isItemHidden(a, 'assets', safeData.meta)).reduce((acc, cur) => acc + (evaluateFormula(cur.value) || 0), 0) + reStats.totalValue : totalAssets;
+            const totalAssets = (currentData.assets || []).filter(a => !isItemHidden(a, 'assets', safeData.meta)).reduce((acc, cur) => acc + (evaluateFormula(cur.value) || 0), 0);
+            const prevTotalAssets = prevYearData ? (prevYearData.assets || []).filter(a => !isItemHidden(a, 'assets', safeData.meta)).reduce((acc, cur) => acc + (evaluateFormula(cur.value) || 0), 0) : totalAssets;
 
             // 전월 데이터 계산 (MoM 비교용)
             const prevMonthDate = (() => { const [y, m] = viewDate.split('-').map(Number); let py = y, pm = m - 1; if (pm === 0) { py--; pm = 12; } return `${py}-${String(pm).padStart(2, '0')}`; })();
             const prevMonthData = safeData[prevMonthDate] || null;
-            const prevMonthAssets = prevMonthData ? (prevMonthData.assets || []).filter(a => !isItemHidden(a, 'assets', safeData.meta)).reduce((acc, cur) => acc + (evaluateFormula(cur.value) || 0), 0) + reStats.totalValue : null;
-            const prevMonthNetWorth = prevMonthData ? (() => { const pa = prevMonthAssets || 0; const pl = (prevMonthData.loans || []).filter(l => normalizeCategory(l.category, 'loans') !== 'LEASE' && !isItemHidden(l, 'loans', safeData.meta)).reduce((acc, cur) => acc + (evaluateFormula(cur.amount) || 0), 0) + reStats.ownedDebt; return pa - pl; })() : null;
+            const prevMonthAssets = prevMonthData ? (prevMonthData.assets || []).filter(a => !isItemHidden(a, 'assets', safeData.meta)).reduce((acc, cur) => acc + (evaluateFormula(cur.value) || 0), 0) : null;
+            const prevMonthNetWorth = prevMonthData ? (() => { const pa = prevMonthAssets || 0; const pl = (prevMonthData.loans || []).filter(l => normalizeCategory(l.category, 'loans') !== 'LEASE' && !isItemHidden(l, 'loans', safeData.meta)).reduce((acc, cur) => acc + (evaluateFormula(cur.amount) || 0), 0); return pa - pl; })() : null;
             
-            const liabilitiesExclJeonse = (currentData.loans || []).filter(l => normalizeCategory(l.category, 'loans') !== 'LEASE' && !isItemHidden(l, 'loans', safeData.meta)).reduce((acc, cur) => acc + (evaluateFormula(cur.amount) || 0), 0) + reStats.ownedDebt;
-            const prevLiabilities = prevYearData ? (prevYearData.loans || []).filter(l => normalizeCategory(l.category, 'loans') !== 'LEASE' && !isItemHidden(l, 'loans', safeData.meta)).reduce((acc, cur) => acc + (evaluateFormula(cur.amount) || 0), 0) + reStats.ownedDebt : liabilitiesExclJeonse;
+            const liabilitiesExclJeonse = (currentData.loans || []).filter(l => normalizeCategory(l.category, 'loans') !== 'LEASE' && !isItemHidden(l, 'loans', safeData.meta)).reduce((acc, cur) => acc + (evaluateFormula(cur.amount) || 0), 0);
+            const prevLiabilities = prevYearData ? (prevYearData.loans || []).filter(l => normalizeCategory(l.category, 'loans') !== 'LEASE' && !isItemHidden(l, 'loans', safeData.meta)).reduce((acc, cur) => acc + (evaluateFormula(cur.amount) || 0), 0) : liabilitiesExclJeonse;
             const netWorth = totalAssets - liabilitiesExclJeonse;
             const prevNetWorth = prevTotalAssets - prevLiabilities;
             const calcYoY = (curr, prev) => (prev && prev !== 0) ? ((curr - prev) / prev) * 100 : 0;
@@ -2655,7 +2617,6 @@ import 'firebase/compat/firestore';
             const portfolioData = Object.keys(ASSET_CATEGORIES).map(catKey => {
                 const categoryItems = (currentData.assets || []).filter(a => normalizeCategory(a.category, 'assets') === catKey && !isItemHidden(a, 'assets', safeData.meta));
                 let val = categoryItems.reduce((a,b)=>a+(evaluateFormula(b.value) || 0), 0);
-                if (catKey === 'REAL_ESTATE') val += reStats.totalValue;
                 return { name: ASSET_CATEGORIES[catKey].label, value: val, color: ASSET_CATEGORIES[catKey].color };
             }).filter(i => i.value > 0);
 
@@ -2716,7 +2677,7 @@ import 'firebase/compat/firestore';
                  switch(id) {
                     case 'total': return <CompactScoreCard title="총 자산" value={totalAssets} yoy={calcYoY(totalAssets, prevTotalAssets)} mom={calcMoM(totalAssets, prevMonthAssets)} momDiff={prevMonthAssets !== null ? totalAssets - prevMonthAssets : null} yoyDiff={prevTotalAssets !== null ? totalAssets - prevTotalAssets : null} compareMode={compareMode} onToggleCompare={toggleCompare} icon={Icons.Wallet} breakdown={assetBreakdown} />;
                     case 'net': return <CompactScoreCard title="순자산" value={netWorth} yoy={calcYoY(netWorth, prevNetWorth)} mom={calcMoM(netWorth, prevMonthNetWorth)} momDiff={prevMonthNetWorth !== null ? netWorth - prevMonthNetWorth : null} yoyDiff={prevNetWorth !== null ? netWorth - prevNetWorth : null} compareMode={compareMode} onToggleCompare={toggleCompare} icon={Icons.Sparkles} colorClass="text-emerald-400" breakdown={[{label: '총 자산', value: totalAssets}, {label: '부채', value: -liabilitiesExclJeonse}]} />;
-                    case 'debt': return <CompactScoreCard title="총 부채 (전세 제외)" value={liabilitiesExclJeonse} yoy={calcYoY(liabilitiesExclJeonse, prevLiabilities)} mom={calcMoM(liabilitiesExclJeonse, prevMonthData ? (prevMonthData.loans||[]).filter(l=>normalizeCategory(l.category,'loans')!=='LEASE'&&!isItemHidden(l,'loans',safeData.meta)).reduce((a,b)=>a+(evaluateFormula(b.amount)||0),0)+reStats.ownedDebt : null)} compareMode={compareMode} onToggleCompare={toggleCompare} icon={Icons.CreditCard} colorClass="text-rose-400" />;
+                    case 'debt': return <CompactScoreCard title="총 부채 (전세 제외)" value={liabilitiesExclJeonse} yoy={calcYoY(liabilitiesExclJeonse, prevLiabilities)} mom={calcMoM(liabilitiesExclJeonse, prevMonthData ? (prevMonthData.loans||[]).filter(l=>normalizeCategory(l.category,'loans')!=='LEASE'&&!isItemHidden(l,'loans',safeData.meta)).reduce((a,b)=>a+(evaluateFormula(b.amount)||0),0) : null)} compareMode={compareMode} onToggleCompare={toggleCompare} icon={Icons.CreditCard} colorClass="text-rose-400" />;
                     case 'invest': return <CompactScoreCard title="투자자산" value={totalStockAssets} yoy={calcYoY(totalStockAssets, prevTotalStockAssets)} mom={calcMoM(totalStockAssets, prevMonthData ? (prevMonthData.assets||[]).filter(a=>normalizeCategory(a.category,'assets')==='INVESTMENT'&&!isItemHidden(a,'assets',safeData.meta)).reduce((a,b)=>a+(evaluateFormula(b.value)||0),0) : null)} compareMode={compareMode} onToggleCompare={toggleCompare} icon={Icons.CandlestickChart} colorClass="text-violet-400" />;
                     case 'emergency': return (
                         <GlassCard className="p-3 group hover:-translate-y-1 transition-transform border-l-4 border-emerald-400 h-full">
@@ -2958,7 +2919,6 @@ import 'firebase/compat/firestore';
                             // 4. 투자 다각화: 보유 자산 카테고리 수 / 5
                             const activeCatCount = Object.keys(ASSET_CATEGORIES).filter(k => {
                                 let sum = (currentData.assets || []).filter(a => normalizeCategory(a.category, 'assets') === k && !isItemHidden(a, 'assets', safeData.meta)).reduce((s, a) => s + (evaluateFormula(a.value) || 0), 0);
-                                if (k === 'REAL_ESTATE') sum += reStats.totalValue;
                                 return sum > 0;
                             }).length;
                             const diversifyScore = Math.min(100, (activeCatCount / 5) * 100);
@@ -2973,7 +2933,7 @@ import 'firebase/compat/firestore';
                             const prevIncome = prevMonthData ? (prevMonthData.budget || []).filter(b => normalizeCategory(b.category, 'budget') === 'INCOME' && !isItemHidden(b, 'budget', safeData.meta)).reduce((s, b) => s + (evaluateFormula(b.amount) || 0), 0) : 0;
                             const prevExpense = prevMonthData ? (prevMonthData.budget || []).filter(b => normalizeCategory(b.category, 'budget') === 'EXPENSE' && !isItemHidden(b, 'budget', safeData.meta)).reduce((s, b) => s + (evaluateFormula(b.amount) || 0), 0) : 0;
                             const prevNetWorthCalc = prevMonthNetWorth || 0;
-                            const prevLiab = prevMonthData ? (prevMonthData.loans || []).filter(l => normalizeCategory(l.category, 'loans') !== 'LEASE' && !isItemHidden(l, 'loans', safeData.meta)).reduce((s, l) => s + (evaluateFormula(l.amount) || 0), 0) + reStats.ownedDebt : 0;
+                            const prevLiab = prevMonthData ? (prevMonthData.loans || []).filter(l => normalizeCategory(l.category, 'loans') !== 'LEASE' && !isItemHidden(l, 'loans', safeData.meta)).reduce((s, l) => s + (evaluateFormula(l.amount) || 0), 0) : 0;
                             const prevAssetTotal = prevMonthAssets || 0;
 
                             const prevSavingsRate = prevIncome > 0 ? Math.max(0, (prevIncome - prevExpense) / prevIncome * 100) : 0;
@@ -3869,199 +3829,6 @@ import 'firebase/compat/firestore';
             );
         };
 
-        const OWNERSHIP_TYPES = {
-            OWN: { label: 'Owned', color: 'bg-cyan-500', text: 'text-cyan-400', light: 'bg-cyan-500/10' },
-            JEONSE: { label: 'Jeonse', color: 'bg-emerald-500', text: 'text-emerald-400', light: 'bg-emerald-500/10' },
-            RENT: { label: 'Rent', color: 'bg-amber-500', text: 'text-amber-400', light: 'bg-amber-500/10' }
-        };
-
-        const RealEstateSheet = ({ data, onUpdate }) => {
-            const realEstate = data.realEstate || [];
-            const [newItem, setNewItem] = useState({ name: '', category: 'APARTMENT', ownershipType: 'OWN', purchaseDate: '', purchasePrice: 0, currentValue: 0, loan: 0, deposit: 0, monthlyRent: 0 });
-
-            const stats = useMemo(() => {
-                const totalValue = realEstate.reduce((acc, item) => acc + (Number(item.currentValue) || 0), 0);
-                const totalLoanDeposit = realEstate.reduce((acc, item) => acc + (Number(item.loan) || 0) + (Number(item.deposit) || 0), 0);
-                const totalRent = realEstate.reduce((acc, item) => acc + (Number(item.monthlyRent) || 0), 0);
-                return { totalValue, netWorth: totalValue - totalLoanDeposit, totalRent, count: realEstate.length };
-            }, [realEstate]);
-
-            const handleAddItem = () => {
-                if (!newItem.name) return;
-                const newData = JSON.parse(JSON.stringify(data));
-                if (!newData.realEstate) newData.realEstate = [];
-                newData.realEstate.push({ ...newItem, id: Date.now() });
-                onUpdate(newData);
-                setNewItem({ name: '', category: 'APARTMENT', ownershipType: 'OWN', purchaseDate: '', purchasePrice: 0, currentValue: 0, loan: 0, deposit: 0, monthlyRent: 0 });
-            };
-
-            const handleUpdateItem = (id, field, value) => {
-                const newData = JSON.parse(JSON.stringify(data));
-                const item = newData.realEstate.find(i => i.id === id);
-                if (item) {
-                    item[field] = value;
-                    onUpdate(newData);
-                }
-            };
-
-            const handleDeleteItem = (id) => {
-                if (!confirm("Are you sure you want to delete this property?")) return;
-                const newData = JSON.parse(JSON.stringify(data));
-                newData.realEstate = newData.realEstate.filter(i => i.id !== id);
-                onUpdate(newData);
-            };
-
-            return (
-                <div className="space-y-6 animate-fade-in">
-                    {/* Summary Header */}
-                    <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                        <GlassCard className="p-5 border-l-4 border-cyan-500">
-                            <span className="text-[12px] font-bold text-slate-400 uppercase tracking-wider">Total Property Value</span>
-                            <h3 className="text-2xl font-black text-white mt-1 font-grotesk">{formatCurrency(stats.totalValue)}</h3>
-                        </GlassCard>
-                        <GlassCard className="p-5 border-l-4 border-emerald-500">
-                            <span className="text-[12px] font-bold text-slate-400 uppercase tracking-wider">Real Estate Net Worth</span>
-                            <h3 className="text-2xl font-black text-emerald-400 mt-1 font-grotesk">{formatCurrency(stats.netWorth)}</h3>
-                        </GlassCard>
-                        <GlassCard className="p-5 border-l-4 border-rose-500">
-                            <span className="text-[12px] font-bold text-slate-400 uppercase tracking-wider">Total Loans & Deposits</span>
-                            <h3 className="text-2xl font-black text-rose-400 mt-1 font-grotesk">{formatCurrency(stats.totalValue - stats.netWorth)}</h3>
-                        </GlassCard>
-                        <GlassCard className="p-5 border-l-4 border-amber-500">
-                            <span className="text-[12px] font-bold text-slate-400 uppercase tracking-wider">Total Monthly Rent</span>
-                            <h3 className="text-2xl font-black text-amber-400 mt-1 font-grotesk">{formatCurrency(stats.totalRent)}</h3>
-                        </GlassCard>
-                    </div>
-
-                    {/* Input Form */}
-                    <CollapsibleCard title="Register New Property" icon={Icons.Plus} initialOpen={false}>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-2">
-                            <div className="space-y-1">
-                                <label className="text-[12px] font-bold text-slate-400 ml-1">Property Name</label>
-                                <input type="text" placeholder="e.g. Raemian 84A" className="w-full p-2.5 bg-black/30 border border-white/10 rounded-xl text-base text-white focus:ring-2 focus:ring-cyan-500/20 outline-none focus:border-cyan-500/30" value={newItem.name} onChange={e => setNewItem({...newItem, name: e.target.value})} />
-                            </div>
-                            <div className="space-y-1">
-                                <label className="text-[12px] font-bold text-slate-400 ml-1">Property Type</label>
-                                <select className="w-full p-2.5 bg-slate-900 border border-white/10 rounded-xl text-base text-slate-300 outline-none focus:border-cyan-500/30" value={newItem.category} onChange={e => setNewItem({...newItem, category: e.target.value})}>
-                                    {Object.entries(REAL_ESTATE_CATEGORIES).map(([k,v]) => <option key={k} value={k}>{v.label}</option>)}
-                                </select>
-                            </div>
-                            <div className="space-y-1">
-                                <label className="text-[12px] font-bold text-slate-400 ml-1">Ownership Type</label>
-                                <div className="flex bg-black/30 p-1 rounded-xl gap-1 border border-white/10">
-                                    {Object.entries(OWNERSHIP_TYPES).map(([k, v]) => (
-                                        <button 
-                                            key={k}
-                                            onClick={() => setNewItem({...newItem, ownershipType: k})}
-                                            className={`flex-1 py-1.5 rounded-lg text-[12px] font-bold transition-all ${newItem.ownershipType === k ? 'bg-cyan-500/20 text-cyan-400 border border-cyan-500/30' : 'text-slate-400 hover:text-slate-300'}`}
-                                        >
-                                            {v.label}
-                                        </button>
-                                    ))}
-                                </div>
-                            </div>
-                            <div className="space-y-1">
-                                <label className="text-[12px] font-bold text-slate-400 ml-1">Purchase Date</label>
-                                <input type="text" placeholder="YYYY-MM-DD" className="w-full p-2.5 bg-black/30 border border-white/10 rounded-xl text-base text-white outline-none focus:border-cyan-500/30" value={newItem.purchaseDate} onChange={e => setNewItem({...newItem, purchaseDate: e.target.value})} />
-                            </div>
-                            <div className="space-y-1">
-                                <label className="text-[12px] font-bold text-slate-400 ml-1">{newItem.ownershipType === 'OWN' ? 'Purchase Price' : 'Deposit Amount'}</label>
-                                <CurrencyInput value={newItem.purchasePrice} onChange={v => setNewItem({...newItem, purchasePrice: v})} className="w-full p-2.5 bg-black/30 border border-white/10 rounded-xl text-base text-white focus:border-cyan-500/30" />
-                            </div>
-                            <div className="space-y-1">
-                                <label className="text-[12px] font-bold text-slate-400 ml-1">Current Value</label>
-                                <CurrencyInput value={newItem.currentValue} onChange={v => setNewItem({...newItem, currentValue: v})} className="w-full p-2.5 bg-black/30 border border-white/10 rounded-xl text-base text-white focus:border-cyan-500/30" />
-                            </div>
-                            <div className="space-y-1">
-                                <label className="text-[12px] font-bold text-slate-400 ml-1">Loan Balance</label>
-                                <CurrencyInput value={newItem.loan} onChange={v => setNewItem({...newItem, loan: v})} className="w-full p-2.5 bg-black/30 border border-white/10 rounded-xl text-base text-white focus:border-cyan-500/30" />
-                            </div>
-                            <div className="space-y-1">
-                                <label className="text-[12px] font-bold text-slate-400 ml-1">Deposit (Paid/Received)</label>
-                                <CurrencyInput value={newItem.deposit} onChange={v => setNewItem({...newItem, deposit: v})} className="w-full p-2.5 bg-black/30 border border-white/10 rounded-xl text-base text-white focus:border-cyan-500/30" />
-                            </div>
-                            <div className="space-y-1">
-                                <label className="text-[12px] font-bold text-slate-400 ml-1">Monthly Rent</label>
-                                <div className="flex gap-2">
-                                    <CurrencyInput value={newItem.monthlyRent} onChange={v => setNewItem({...newItem, monthlyRent: v})} className="flex-1 p-2.5 bg-black/30 border border-white/10 rounded-xl text-base text-white focus:border-cyan-500/30" />
-                                    <button onClick={handleAddItem} className="bg-cyan-500/10 border border-cyan-500/30 text-cyan-400 px-6 rounded-xl font-bold hover:bg-cyan-500/20 transition-all shadow-lg active:scale-95 shadow-cyan-500/5">Register</button>
-                                </div>
-                            </div>
-                        </div>
-                    </CollapsibleCard>
-
-                    {/* Property List */}
-                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                        {realEstate.map(item => {
-                            const cat = REAL_ESTATE_CATEGORIES[item.category] || REAL_ESTATE_CATEGORIES.OTHER;
-                            const own = OWNERSHIP_TYPES[item.ownershipType] || OWNERSHIP_TYPES.OWN;
-                            const investment = (Number(item.purchasePrice) || 0) - (Number(item.deposit) || 0);
-                            const yieldRate = investment > 0 ? ((Number(item.monthlyRent) || 0) * 12 / investment * 100).toFixed(2) : 0;
-                            const profit = (Number(item.currentValue) || 0) - (Number(item.purchasePrice) || 0);
-                            const profitRate = (Number(item.purchasePrice) || 0) > 0 ? (profit / item.purchasePrice * 100).toFixed(1) : 0;
-
-                            return (
-                                <GlassCard key={item.id} className="overflow-hidden flex flex-col hover:border-cyan-500/20 hover:shadow-cyan-500/5 hover:-translate-y-0.5 transition-all duration-300">
-                                    <div className="p-4 bg-[#191b32]/40 border-b border-white/5 flex justify-between items-center">
-                                        <div className="flex items-center gap-3">
-                                            <div className="p-2 bg-white/5 rounded-lg border border-white/10"><Icons.Home className={`w-5 h-5 ${cat.text}`} /></div>
-                                            <div>
-                                                <div className="flex items-center gap-2">
-                                                    <span className={`text-[12px] font-black px-1.5 py-0.5 rounded uppercase ${own.light} ${own.text} border border-current`}>{own.label}</span>
-                                                    <span className={`text-[12px] font-black px-1.5 py-0.5 rounded uppercase ${cat.bg} ${cat.text} border border-current opacity-70`}>{cat.label}</span>
-                                                    <h4 className="font-bold text-slate-200">{item.name}</h4>
-                                                </div>
-                                                <p className="text-[12px] text-slate-500 font-medium">Contract Date: {item.purchaseDate || '-'}</p>
-                                            </div>
-                                        </div>
-                                        <button onClick={() => handleDeleteItem(item.id)} className="p-2 text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 rounded-lg transition-colors"><Icons.Trash2 className="w-4 h-4" /></button>
-                                    </div>
-                                    <div className="p-6 grid grid-cols-2 sm:grid-cols-3 gap-6">
-                                        <div>
-                                            <p className="text-[12px] font-bold text-slate-500 uppercase mb-1">Current Value</p>
-                                            <CurrencyInput value={item.currentValue} onChange={v => handleUpdateItem(item.id, 'currentValue', v)} className="text-xl font-black text-white p-1 rounded-lg w-full bg-transparent focus:bg-white/5 focus:ring-1 focus:ring-cyan-500/20" />
-                                            <div className="flex items-center gap-1 mt-1">
-                                                <span className={`text-[12px] font-bold ${profit >= 0 ? 'text-rose-400' : 'text-cyan-400'}`}>{profit >= 0 ? '▲' : '▼'} {formatCurrency(Math.abs(profit))} ({profitRate}%)</span>
-                                            </div>
-                                        </div>
-                                        <div>
-                                            <p className="text-[12px] font-bold text-slate-500 uppercase mb-1">Loan Balance</p>
-                                            <CurrencyInput value={item.loan} onChange={v => handleUpdateItem(item.id, 'loan', v)} className="text-xl font-black text-slate-300 p-1 rounded-lg w-full bg-transparent focus:bg-white/5 focus:ring-1 focus:ring-cyan-500/20" />
-                                        </div>
-                                        <div>
-                                            <p className="text-[12px] font-bold text-slate-500 uppercase mb-1">Deposit / Rent</p>
-                                            <div className="space-y-1">
-                                                <CurrencyInput value={item.deposit} onChange={v => handleUpdateItem(item.id, 'deposit', v)} className="text-base font-bold text-slate-300 p-1 rounded-lg w-full bg-transparent focus:bg-white/5 focus:ring-1 focus:ring-cyan-500/20" />
-                                                <div className="flex items-center gap-2">
-                                                    <CurrencyInput value={item.monthlyRent} onChange={v => handleUpdateItem(item.id, 'monthlyRent', v)} className="text-lg font-black text-cyan-400 p-1 rounded-lg w-full bg-transparent focus:bg-white/5 focus:ring-1 focus:ring-cyan-500/20" />
-                                                    <span className="text-[12px] font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-1.5 py-0.5 rounded font-grotesk">Annual {yieldRate}%</span>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div className="px-6 py-3 bg-[#10122c]/40 border-t border-white/5 flex justify-between items-center text-sm text-slate-400">
-                                        <span className="text-[12px] font-bold text-slate-500">{item.ownershipType === 'OWN' ? 'Purchase Price' : 'Deposit Amount'}: {formatCurrency(item.purchasePrice)}</span>
-                                        <div className="flex items-center gap-2">
-                                            <span className="text-[12px] font-bold text-slate-500">Actual Invested: {formatCurrency(investment)}</span>
-                                            <div className="h-3 w-px bg-white/5"></div>
-                                            <span className="text-[12px] font-bold text-slate-300 uppercase font-grotesk">Net Worth: {formatCurrency(item.currentValue - item.loan - item.deposit)}</span>
-                                        </div>
-                                    </div>
-                                </GlassCard>
-                            );
-                        })}
-                        {realEstate.length === 0 && (
-                            <div className="col-span-full py-20 flex flex-col items-center justify-center text-slate-500 border border-dashed border-cyan-500/15 rounded-3xl">
-                                <Icons.Building2 className="w-16 h-16 mb-4 opacity-40 text-cyan-400" />
-                                <p className="font-bold">No registered real estate assets.</p>
-                                <p className="text-sm mt-1 text-slate-600">Add a new asset using the registration form above.</p>
-                            </div>
-                        )}
-                    </div>
-                </div>
-            );
-        };
-
 
                 const SyncModal = ({ isOpen, onClose, currentId, onSyncIdChange }) => {
             const [inputValue, setInputValue] = useState(''); if (!isOpen) return null;
@@ -4585,7 +4352,6 @@ import 'firebase/compat/firestore';
             const TABS = [
                 {id: 'dashboard', label: '자산 홈', icon: Icons.LayoutDashboard},
                 {id: 'reports',   label: '리포트',   icon: Icons.Activity},
-                {id: 'realestate', label: '부동산', icon: Icons.Home},
                 {id: 'datasource', label: '데이터 연결', icon: Icons.Database}
             ];
             const [activeTab, setActiveTab] = useState('dashboard');
@@ -4767,16 +4533,13 @@ import 'firebase/compat/firestore';
                                         if (allMonths.length === 0) return null;
                                         const viewKey = dashboardViewDate || allMonths[allMonths.length - 1];
                                         const prevKey = getPreviousMonth(viewKey);
-                                        const reList = financialData.realEstate || [];
-                                        const reTotal = reList.reduce((s, i) => s + (evaluateFormula(i.currentValue) || 0), 0);
-                                        const reDebt  = reList.filter(i => i.ownershipType === 'OWN' || !i.ownershipType).reduce((s, i) => s + (evaluateFormula(i.loan) || 0) + (evaluateFormula(i.deposit) || 0), 0);
 
                                         const calcScore = (mk, prevMk) => {
                                             const md = financialData[mk];
                                             if (!md) return null;
                                             const prevMd = financialData[prevMk];
-                                            const assets   = (md.assets  || []).filter(a => !isItemHidden(a, 'assets', meta)).reduce((s, a) => s + (evaluateFormula(a.value) || 0), 0) + reTotal;
-                                            const loans    = (md.loans   || []).filter(l => normalizeCategory(l.category, 'loans') !== 'LEASE' && !isItemHidden(l, 'loans', meta)).reduce((s, l) => s + (evaluateFormula(l.amount) || 0), 0) + reDebt;
+                                            const assets   = (md.assets  || []).filter(a => !isItemHidden(a, 'assets', meta)).reduce((s, a) => s + (evaluateFormula(a.value) || 0), 0);
+                                            const loans    = (md.loans   || []).filter(l => normalizeCategory(l.category, 'loans') !== 'LEASE' && !isItemHidden(l, 'loans', meta)).reduce((s, l) => s + (evaluateFormula(l.amount) || 0), 0);
                                             const income   = (md.budget  || []).filter(b => normalizeCategory(b.category, 'budget') === 'INCOME'  && !isItemHidden(b, 'budget', meta)).reduce((s, b) => s + (evaluateFormula(b.amount) || 0), 0);
                                             const expense  = (md.budget  || []).filter(b => normalizeCategory(b.category, 'budget') === 'EXPENSE' && !isItemHidden(b, 'budget', meta)).reduce((s, b) => s + (evaluateFormula(b.amount) || 0), 0);
                                             const invest   = (md.budget  || []).filter(b => normalizeCategory(b.category, 'budget') === 'INVEST'  && !isItemHidden(b, 'budget', meta)).reduce((s, b) => s + (evaluateFormula(b.amount) || 0), 0);
@@ -4792,8 +4555,8 @@ import 'firebase/compat/firestore';
                                             const emergencyIdx = expense > 0 ? liquid / expense : null;
                                             const stockContrib = income > 0 ? ((stockPnl + dividend) / income) * 100 : null;
                                             // 전월 대비 자산증가율 & 순자산증가
-                                            const prevAssets   = prevMd ? (prevMd.assets || []).filter(a => !isItemHidden(a, 'assets', meta)).reduce((s, a) => s + (evaluateFormula(a.value) || 0), 0) + reTotal : null;
-                                            const prevLoans    = prevMd ? (prevMd.loans  || []).filter(l => normalizeCategory(l.category, 'loans') !== 'LEASE' && !isItemHidden(l, 'loans', meta)).reduce((s, l) => s + (evaluateFormula(l.amount) || 0), 0) + reDebt : null;
+                                            const prevAssets   = prevMd ? (prevMd.assets || []).filter(a => !isItemHidden(a, 'assets', meta)).reduce((s, a) => s + (evaluateFormula(a.value) || 0), 0) : null;
+                                            const prevLoans    = prevMd ? (prevMd.loans  || []).filter(l => normalizeCategory(l.category, 'loans') !== 'LEASE' && !isItemHidden(l, 'loans', meta)).reduce((s, l) => s + (evaluateFormula(l.amount) || 0), 0) : null;
                                             const prevNetWorth = prevAssets !== null && prevLoans !== null ? prevAssets - prevLoans : null;
                                             const assetGrowth  = prevAssets !== null && prevAssets > 0 ? ((assets - prevAssets) / prevAssets) * 100 : null;
                                             const netWorthDelta = prevNetWorth !== null ? netWorth - prevNetWorth : null;
@@ -4889,7 +4652,6 @@ import 'firebase/compat/firestore';
                                 <div className="max-w-[1600px] mx-auto space-y-6 pb-20">
                                     {activeTab === 'dashboard' && <Dashboard key={lastUpdated} data={financialData} onUpdate={updateFinancialData} darkMode={darkMode} viewDate={dashboardViewDate} setViewDate={setDashboardViewDate} />}
                                     {activeTab === 'reports' && <ReportsView data={financialData} />}
-                                    {activeTab === 'realestate' && <RealEstateSheet data={financialData} onUpdate={updateFinancialData} darkMode={darkMode} />}
                                     {activeTab === 'datasource' && (
                                         <DataSourceSettings 
                                             financialData={financialData}

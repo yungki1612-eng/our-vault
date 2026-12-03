@@ -32,14 +32,14 @@ index.html  (단일 파일 SPA)
 │   ├── 전역 유틸   — formatCurrency, evaluateFormula, getPreviousMonth ...
 │   ├── 상수        — ASSET_CATEGORIES, BUDGET_CATEGORIES, LOAN_CATEGORIES ...
 │   ├── Firebase    — initFirebase(), 실시간 Firestore 동기화
-│   ├── 컴포넌트     — Dashboard, GenericSpreadsheet, RealEstateSheet ...
+│   ├── 컴포넌트     — Dashboard, GenericSpreadsheet ...
 │   └── App         — 최상위 상태(safeData) 관리, 탭 라우팅
 └── <div id="root"> — ReactDOM.render 대상
 ```
 
 ### 상태 관리 패턴
 - 최상위 `safeData` 객체가 모든 월별 데이터를 보유합니다.
-- 키 형식: `"YYYY-MM"` (월별 데이터), `"meta"` (설정), `"salary"`, `"realEstate"`.
+- 키 형식: `"YYYY-MM"` (월별 데이터), `"meta"` (설정), `"salary"`.
 - 하위 컴포넌트는 `onUpdate(newData)` 콜백을 통해 상태를 갱신합니다.
 - Firestore와 실시간 양방향 동기화 (기기 연동 키 UUID 기반).
 
@@ -63,7 +63,7 @@ index.html  (단일 파일 SPA)
 | `SAVINGS` | 예·적금, 현금, 파킹통장 |
 | `INVESTMENT` | 주식, 펀드 |
 | `COIN` | 가상자산 |
-| `REAL_ESTATE` | 부동산 (별도 `realEstate` 배열과 연동) |
+| `REAL_ESTATE` | 부동산 (월별 `assets` 항목으로만 집계) |
 | `PENSION` | 연금, IRP |
 
 ### 예산 카테고리 (`BUDGET_CATEGORIES`)
@@ -94,7 +94,6 @@ index.html  (단일 파일 SPA)
 | `CompactScoreCard` | 총 자산·순자산·부채·투자 카드. **YoY ↔ MoM 비교 토글** 지원. |
 | `CombinedAssetTelemetry` | 총 보유자산 대형 카드. YoY/MoM 토글 + 절대 금액 차이 표시. |
 | `GenericSpreadsheet` | 자산·예산·대출·주식손익 데이터를 엑셀형 테이블로 편집. |
-| `RealEstateSheet` | 부동산 전용 시트. 매입가·현재가·수익률 관리. |
 | `AIAnalysisCard` | 부채비율·저축률 기반 재무 건전성 점수 & 어드바이스. |
 | `FinancialGoalCombinedCard` | 대출 상환율·투자 달성률 목표 트래커. |
 | `NetWorthGoalCard` | FIRE 목표 진행률 바. |
@@ -208,4 +207,5 @@ our-vault/
 | 2026-08-13 | 자산 흐름 차트 기간 줌 (1Y/3Y/5Y/ALL) 추가 |
 | 2026-08-13 | **버그 수정**: YoY 계산에 `getPreviousMonth`(전월) 사용하던 문제를 전년 동월로 수정 |
 | 2026-12-01 | **투자(Portfolio) 탭 제거**: `InvestmentPortfolio` 및 관련 컴포넌트, `Portfolio_Raw` 시트 연동, 환율 API 호출 삭제 |
+| 2026-12-03 | **부동산 탭 제거**: 좌측 메뉴 `부동산`, `RealEstateSheet`, `safeData.realEstate` 배열 합산 로직 삭제 (`REAL_ESTATE` 자산 카테고리는 유지) |
 | 2026-12-01 | **프로젝트 정리**: 레거시 HTML 백업, 마이그레이션 패치, 실험 파일, scratch/, .idx/, .vscode/, floorplan.html, .DS_Store 삭제 |
