@@ -16,7 +16,7 @@
 | Styling | Tailwind CSS (CDN) | 3.x |
 | Charts | Recharts (CDN) | 2.5.0 |
 | Database | Firebase Firestore | 10.x (modular) |
-| Auth | Firebase Anonymous Auth | — |
+| Auth | Firebase Auth — Google 로그인 (허용 계정만) | — |
 | Fonts | Outfit (body), Space Grotesk (figures) | Google Fonts |
 
 > **중요:** 빌드 도구(Vite, Webpack 등) 없이 CDN으로만 동작합니다. `import` 문 대신 전역 변수(`React`, `ReactDOM`, `Recharts` 등)를 사용합니다.
@@ -94,13 +94,12 @@ index.html  (단일 파일 SPA)
 | 컴포넌트 | 역할 |
 |---|---|
 | `Dashboard` | 메인 대시보드. 월 선택, 스코어카드, 자산 흐름 차트. |
-| `NetWorthHeroCard` | 순자산 히어로 카드. 전월·전년 변화 동시 표시 + 최근 13개월 스파크라인. |
+| `KpiCard` | 대시보드 상단 KPI 한 줄(순자산·총 보유자산·총 부채·투자수익 YTD) 카드. 고정 영역이라 드래그 대상이 아님. 순자산 카드에는 `MiniSparkline`(최근 13개월) 표시. |
 | `NetWorthDriversCard` | 이번 달 순자산 변화 요인(자산군별 증감 + 부채 상환/증가). |
 | `AssetAllocationCard` | 자산군별 현재 비중 vs 목표 비중(`meta.assetAllocationTargets`, 카테고리 키별 %). 5%p 이상 이탈 시 강조. |
 | `KRW` | 요약 화면용 금액 표시 컴포넌트. 억·만 표기, 마우스 오버 시 정확한 금액. |
 | 금액 숨기기 | 헤더 눈 아이콘. `privacyMode`(localStorage) → 루트에 `privacy-on` 클래스, `.privacy-amount`·차트 Y축·툴팁을 블러. 새 금액 표시에는 `KRW`를 쓰거나 `privacy-amount` 클래스를 붙일 것. |
-| `CompactScoreCard` | 총 자산·순자산·부채·투자 카드. **YoY ↔ MoM 비교 토글** 지원. |
-| `CombinedAssetTelemetry` | 총 보유자산 대형 카드. YoY/MoM 토글 + 절대 금액 차이 표시. |
+| `CompactScoreCard` | (현재 대시보드에서 미사용) YoY ↔ MoM 토글형 점수 카드. |
 | `GenericSpreadsheet` | 자산·예산·대출·주식손익 데이터를 엑셀형 테이블로 편집. |
 | `AIAnalysisCard` | 부채비율·저축률 기반 재무 건전성 점수 & 어드바이스. |
 | `FinancialGoalCombinedCard` | 대출 상환율·투자 달성률 목표 트래커. |
@@ -198,10 +197,14 @@ UI 컴포넌트 구현 시 [`DESIGN.md`](./DESIGN.md)의 **Toss Design System** 
 
 ```
 Firestore
-└── users/{syncKey}
-    └── data (document)
+└── artifacts/financial-app-v1/public/data/financial_sheets/{syncKey}
         └── { ...safeData }   ← 전체 상태가 단일 document로 저장
 ```
+
+### 로그인·접근 제어
+- Google 로그인만 사용. 허용 계정은 `src/App.jsx`의 `ALLOWED_EMAILS`(화면 진입 확인)와 `firestore.rules`의 목록(실제 차단)에 **둘 다** 있어야 합니다. 현재는 Yungki 계정만 등록, Sua 계정은 추후 추가.
+- `firestore.rules`는 git 푸시로 적용되지 않습니다. `firebase deploy --only firestore:rules`로 따로 배포하며, 새 앱 코드를 먼저 배포한 뒤 규칙을 배포해야 기존 화면이 끊기지 않습니다.
+- 헤더의 저장 상태 칩은 실제 클라우드 저장 상태(저장 중 / 저장됨 / 오류)를 표시합니다.
 
 `syncKey`는 UUID v4이며 사용자가 직접 설정합니다. 기기 간 공유 시 동일 키를 입력합니다.
 
@@ -233,9 +236,11 @@ our-vault/
 | 2026-08-13 | 자산 흐름 차트 기간 줌 (1Y/3Y/5Y/ALL) 추가 |
 | 2026-08-13 | **버그 수정**: YoY 계산에 `getPreviousMonth`(전월) 사용하던 문제를 전년 동월로 수정 |
 | 2026-12-01 | **투자(Portfolio) 탭 제거**: `InvestmentPortfolio` 및 관련 컴포넌트, `Portfolio_Raw` 시트 연동, 환율 API 호출 삭제 |
+| 2026-12-04 | **Google 로그인 도입**: 익명 로그인 → 허용 계정 Google 로그인, `firestore.rules`로 허용 계정만 읽기/쓰기. 헤더에 실제 저장 상태 표시. 사이드바 가짜 상태 문구 제거 |
+| 2026-12-03 | **대시보드 배치 1안**: 좌측 메뉴를 아이콘 레일(76px)로 축소, 순자산·총자산 와이드 카드와 투자수익 카드를 상단 KPI 한 줄(`KpiCard`)로 통합. 아래 카드는 4칸(자산 흐름·대출 추이·평생 소득·현금흐름) + 2칸 7개 = 30칸으로 빈칸 없이 배치. `NetWorthHeroCard`·`CombinedAssetTelemetry` 삭제 |
 | 2026-12-03 | **테마 교체**: 남색 다크 → 클로드 뉴트럴(시스템 라이트/다크 자동). 차트·자산군 색을 차분한 `CHART_COLORS` 팔레트로, 상태 색을 `STATUS_COLORS`로 통일 |
 | 2026-12-03 | **UI 7~10**: 금액 숨기기 토글, 카테고리·차트·리포트 문구 한글화(축 억/만, 자산 흐름 범례·부채비율 우축 자동 범위, 대출 추이에서 전세 제외, 데이터 없는 자산군 범례 숨김), 상승=빨강/하락=파랑, 배경 블롭·글로우 제거, 카드 애니메이션 단축, 모바일 하단 탭 바 |
-| 2026-12-03 | **대시보드 배치·카드 정리**: 카드 폭을 2칸/4칸으로 통일 + `grid-flow-row-dense`로 빈칸 제거, '카드 배치 기본값으로' 버튼. 도넛 3개를 막대형(자산 배분 목표 대비, 연간 적립 비율, 대출 현황)으로 교체. 재무건전성 레이더 → 지표 막대. 사이드바 가짜 상태·명언·중복 점수 제거. 연간 적립 비율이 수식 금액을 0으로 계산하던 버그 수정 |
+| 2026-12-03 | **대시보드 배치·카드 정리**: 카드 폭을 2칸/4칸으로 통일 + `grid-flow-row-dense`로 빈칸 제거, '카드 배치 기본값으로' 버튼. 도넛 3개를 막대형(자산 배분 목표 대비, 연간 적립 비율, 대출 현황)으로 교체. 재무건전성 레이더 → 지표 막대. 사이드바 가짜 상태·명언·중복 점수 제거, 헤더에 실제 저장 상태 표시. 연간 적립 비율이 수식 금액을 0으로 계산하던 버그 수정 |
 | 2026-12-03 | **대시보드 UI 개선**: 억·만 금액 표기(`KRW`), 순자산 히어로 카드, 이번 달 변화 요인 카드 추가. 상단 카드 기본 순서 변경 |
 | 2026-12-03 | **부동산 탭 제거**: 좌측 메뉴 `부동산`, `RealEstateSheet`, `safeData.realEstate` 배열 합산 로직 삭제 (`REAL_ESTATE` 자산 카테고리는 유지) |
 | 2026-12-01 | **프로젝트 정리**: 레거시 HTML 백업, 마이그레이션 패치, 실험 파일, scratch/, .idx/, .vscode/, floorplan.html, .DS_Store 삭제 |

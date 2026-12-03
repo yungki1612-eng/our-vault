@@ -42,6 +42,25 @@ import 'firebase/compat/firestore';
         const db = firebase.firestore();
         const appId = 'financial-app-v1';
 
+        // 접근 허용 계정 (UX용 1차 확인 — 실제 차단은 firestore.rules에서 수행)
+        // firestore.rules의 목록과 반드시 일치해야 합니다. Sua 계정은 추후 추가 예정
+        const ALLOWED_EMAILS = ['yungki1612@gmail.com'];
+        const isAllowedUser = (u) => !!(u && !u.isAnonymous && u.email && ALLOWED_EMAILS.includes(u.email.toLowerCase()));
+        const signInWithGoogle = async () => {
+            const provider = new firebase.auth.GoogleAuthProvider();
+            provider.setCustomParameters({ prompt: 'select_account' });
+            try {
+                await auth.signInWithPopup(provider);
+            } catch (e) {
+                // 팝업 차단(모바일 Safari 등) 시 리다이렉트로 재시도
+                if (e && (e.code === 'auth/popup-blocked' || e.code === 'auth/operation-not-supported-in-this-environment')) {
+                    await auth.signInWithRedirect(provider);
+                } else {
+                    throw e;
+                }
+            }
+        };
+
 
 
         const Icons = {
@@ -2391,85 +2410,6 @@ import 'firebase/compat/firestore';
             );
         };
 
-        const CombinedAssetTelemetry = ({ totalAssets, liquidAssets, liabilities, prevTotalAssets, prevMonthAssets, calcYoY, compareMode, onToggleCompare }) => {
-            const stakedAssets = Math.max(0, totalAssets - liquidAssets);
-            const yoy = calcYoY(totalAssets, prevTotalAssets);
-            const mom = prevMonthAssets && prevMonthAssets > 0 ? ((totalAssets - prevMonthAssets) / prevMonthAssets) * 100 : 0;
-            const isCompareYoY = !compareMode || compareMode === 'yoy';
-            const activeRate = isCompareYoY ? yoy : mom;
-            const momDiff = totalAssets - (prevMonthAssets || totalAssets);
-            
-            let trendColor = 'text-slate-400', trendBg = 'bg-white/5', TrendIcon = Icons.TrendingUp;
-            if (activeRate > 0) { trendColor = 'text-rose-400'; trendBg = 'bg-rose-500/10'; TrendIcon = Icons.TrendingUp; } 
-            else if (activeRate < 0) { trendColor = 'text-[#4e8ff8]'; trendBg = 'bg-[#3182f6]/10'; TrendIcon = Icons.TrendingDown; }
-
-            return (
-                <div className="relative overflow-hidden bg-[#3182f6]/5 backdrop-blur-md border border-[#3182f6]/20 rounded-xl p-6 flex flex-col justify-between w-full h-full shadow-lg shadow-[#3182f6]/5 transition-all duration-300 hover:border-[#3182f6]/40 group">
-                    <div className="absolute right-0 top-0 w-32 h-32 opacity-25 pointer-events-none transition-transform duration-700 group-hover:scale-105">
-                        <svg viewBox="0 0 100 100" className="w-full h-full text-[#3182f6]/30">
-                            <circle cx="100" cy="0" r="80" fill="none" stroke="currentColor" strokeDasharray="3,3" strokeWidth="1"/>
-                            <circle cx="100" cy="0" r="60" fill="none" stroke="currentColor" strokeWidth="0.75"/>
-                            <circle cx="100" cy="0" r="40" fill="none" stroke="currentColor" strokeDasharray="5,5" strokeWidth="0.5"/>
-                            <circle cx="100" cy="0" r="20" fill="none" stroke="currentColor" strokeWidth="0.5"/>
-                        </svg>
-                    </div>
-
-                    <div className="relative z-10 flex flex-col justify-between h-full space-y-3 w-full">
-                        <div className="flex justify-between items-center w-full">
-                            <span className="text-base font-bold text-[#3182f6] tracking-[0.15em] font-grotesk uppercase">
-                                총 보유자산
-                            </span>
-                            {activeRate !== 0 && (
-                                <button
-                                    onClick={onToggleCompare}
-                                    title={isCompareYoY ? '클릭하면 MoM(전월비)으로 전환' : '클릭하면 YoY(전년비)로 전환'}
-                                    className={`inline-flex items-center text-[12px] font-bold px-2 py-0.5 rounded-full ${trendBg} ${trendColor} hover:opacity-70 transition-opacity cursor-pointer`}
-                                >
-                                    <TrendIcon className="w-2.5 h-2.5 mr-0.5" />
-                                    {isCompareYoY ? 'YoY' : 'MoM'} {Math.abs(activeRate).toFixed(1)}%
-                                </button>
-                            )}
-                        </div>
-
-                        <div className="flex items-baseline gap-3 flex-1 py-1">
-                            <span className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white font-grotesk">
-                                <KRW value={totalAssets} suffix="원" />
-                            </span>
-                            {!isCompareYoY && momDiff !== 0 && (
-                                <span className={`text-base font-bold font-grotesk ${momDiff >= 0 ? 'text-rose-400' : 'text-[#4e8ff8]'}`}>
-                                    {momDiff >= 0 ? '▲ ' : '▼ '}<KRW value={momDiff} signed />
-                                </span>
-                            )}
-                        </div>
-
-                        <div className="w-full h-px bg-white/10 my-2"></div>
-
-                        <div className="grid grid-cols-3 gap-4 pt-1 h-[48px] items-center">
-                            <div>
-                                <span className="block text-[13px] sm:text-sm font-semibold text-slate-500 tracking-wider font-grotesk">유동자산</span>
-                                <span className="text-base sm:text-lg font-bold text-slate-200 mt-0.5 font-grotesk block truncate">
-                                    <KRW value={liquidAssets} />
-                                </span>
-                            </div>
-                            <div>
-                                <span className="block text-[13px] sm:text-sm font-semibold text-slate-500 tracking-wider font-grotesk">비유동자산</span>
-                                <span className="text-base sm:text-lg font-bold text-slate-200 mt-0.5 font-grotesk block truncate">
-                                    <KRW value={stakedAssets} />
-                                </span>
-                            </div>
-                            <div>
-                                <span className="block text-[13px] sm:text-sm font-semibold text-slate-500 tracking-wider font-grotesk">총 부채</span>
-                                <span className="text-base sm:text-lg font-bold text-rose-400 mt-0.5 font-grotesk block truncate">
-                                    <KRW value={liabilities} />
-                                </span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            );
-        };
-
-        // 순자산 = 숨기지 않은 자산 합계 − 숨기지 않은 부채(전세 제외) 합계
         const calcMonthNetWorth = (monthData, meta) => {
             if (!monthData) return null;
             const assets = (monthData.assets || []).filter(a => !isItemHidden(a, 'assets', meta)).reduce((s, a) => s + (evaluateFormula(a.value) || 0), 0);
@@ -2495,57 +2435,34 @@ import 'firebase/compat/firestore';
         };
 
         // 순자산 히어로: 전월·전년 변화를 동시에 보여주고, 최근 13개월 추이를 스파크라인으로 표시
-        const NetWorthHeroCard = ({ netWorth, prevMonthNetWorth, prevYearNetWorth, totalAssets, liabilities, series }) => {
-            const points = series.filter(p => p.value !== null);
-            const W = 240, H = 72, PAD = 6;
-            let path = '', last = null;
-            if (points.length >= 2) {
-                const vals = points.map(p => p.value);
-                const min = Math.min(...vals), max = Math.max(...vals);
-                const range = max - min || 1;
-                const coords = points.map((p, i) => [
-                    PAD + (i / (points.length - 1)) * (W - PAD * 2),
-                    PAD + (1 - (p.value - min) / range) * (H - PAD * 2)
-                ]);
-                path = coords.map((c, i) => `${i === 0 ? 'M' : 'L'}${c[0].toFixed(1)} ${c[1].toFixed(1)}`).join(' ');
-                last = coords[coords.length - 1];
-            }
-            const momDiff = prevMonthNetWorth !== null ? netWorth - prevMonthNetWorth : null;
-            const yoyDiff = prevYearNetWorth !== null ? netWorth - prevYearNetWorth : null;
+        // 순자산 추이 미니 스파크라인 (KPI 카드용)
+        const MiniSparkline = ({ series, width = 96, height = 30 }) => {
+            const points = (series || []).filter(p => p.value !== null);
+            if (points.length < 2) return null;
+            const vals = points.map(p => p.value);
+            const min = Math.min(...vals), max = Math.max(...vals), range = max - min || 1, PAD = 3;
+            const coords = points.map((p, i) => [PAD + (i / (points.length - 1)) * (width - PAD * 2), PAD + (1 - (p.value - min) / range) * (height - PAD * 2)]);
+            const path = coords.map((c, i) => `${i === 0 ? 'M' : 'L'}${c[0].toFixed(1)} ${c[1].toFixed(1)}`).join(' ');
+            const last = coords[coords.length - 1];
             return (
-                <GlassCard className="p-6 h-full flex flex-col xl:flex-row xl:items-center gap-5 neon-border-cyan">
-                    <div className="flex-1 min-w-0 space-y-2">
-                        <div className="flex items-center gap-1.5">
-                            <div className="p-1 rounded bg-[#3182f6]/10 text-[#3182f6]"><Icons.Sparkles className="w-3.5 h-3.5" /></div>
-                            <span className="text-base font-bold text-slate-300">순자산</span>
-                            <span className="text-[12px] text-slate-500">자산 − 부채(전세 제외)</span>
-                        </div>
-                        <div className="text-4xl xl:text-5xl font-extrabold tracking-tight text-white font-grotesk truncate">
-                            <KRW value={netWorth} suffix="원" />
-                        </div>
-                        <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm font-grotesk">
-                            <DeltaLine label="전월 대비" diff={momDiff} base={prevMonthNetWorth} />
-                            <DeltaLine label="전년 대비" diff={yoyDiff} base={prevYearNetWorth} />
-                        </div>
-                        <div className="flex gap-4 text-[13px] text-slate-500 pt-1">
-                            <span>총자산 <KRW value={totalAssets} className="text-slate-300 font-semibold" /></span>
-                            <span>부채 <KRW value={liabilities} className="text-rose-400 font-semibold" /></span>
-                        </div>
-                    </div>
-                    {path && (
-                        <div className="xl:w-[240px] shrink-0">
-                            <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-[72px]" role="img" aria-label={`최근 ${points.length}개월 순자산 추이`}>
-                                <path d={path} fill="none" stroke={CHART_COLORS.clay} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
-                                {last && <circle cx={last[0]} cy={last[1]} r="3.5" fill={CHART_COLORS.clay} />}
-                            </svg>
-                            <div className="flex justify-between text-[11px] text-slate-500 font-grotesk mt-1">
-                                <span>{points[0].month}</span><span>{points[points.length - 1].month}</span>
-                            </div>
-                        </div>
-                    )}
-                </GlassCard>
+                <svg width={width} height={height} className="shrink-0" aria-hidden="true">
+                    <path d={path} fill="none" stroke={CHART_COLORS.clay} strokeWidth="1.75" strokeLinejoin="round" strokeLinecap="round" />
+                    <circle cx={last[0]} cy={last[1]} r="2.5" fill={CHART_COLORS.clay} />
+                </svg>
             );
         };
+
+        // 상단 KPI 한 줄(순자산·총자산·부채·투자수익)에 쓰는 압축 카드
+        const KpiCard = ({ label, value, valueClass = 'text-white', accent = false, extra = null, children }) => (
+            <GlassCard className={`relative p-4 xl:p-5 h-full flex flex-col gap-1.5 min-w-0 ${accent ? 'border-[#3182f6]/40' : ''}`}>
+                <span className="text-[13px] font-semibold text-slate-400">{label}</span>
+                {extra && <div className="absolute top-3.5 right-4 opacity-90">{extra}</div>}
+                <div className={`text-2xl xl:text-[28px] font-extrabold tracking-tight font-grotesk leading-tight truncate ${valueClass}`}>
+                    <KRW value={value} suffix="원" />
+                </div>
+                <div className="text-[12px] font-grotesk space-y-0.5 min-w-0">{children}</div>
+            </GlassCard>
+        );
 
         const DRIVER_LABELS = { SAVINGS: '예적금·현금', INVESTMENT: '주식·펀드', COIN: '가상자산', REAL_ESTATE: '부동산', PENSION: '연금' };
 
@@ -2677,14 +2594,13 @@ import 'firebase/compat/firestore';
                 const Dashboard = ({ data = {}, onUpdate, viewDate: viewDateProp, setViewDate: setViewDateProp }) => {
             const safeData = data || {};
             // --- Card Drag & Drop Layout Order ---
+            // 순자산·총자산·부채·투자수익은 상단 KPI 한 줄로 고정하고, 아래 카드만 드래그로 배치합니다.
             const DEFAULT_CARD_ORDER = [
-                'net_worth', 'net_worth_drivers',
-                'telemetry', 'invest_profit',
-                'asset_flow', 'financial_indicators',
-                'portfolio', 'yearly_ratio', 'loan_status',
-                'growth', 'cashflow', 'loan_trend',
-                'lifetime_earnings',
-                'memo'
+                'asset_flow', 'net_worth_drivers',
+                'financial_indicators', 'portfolio', 'yearly_ratio',
+                'loan_trend', 'loan_status',
+                'lifetime_earnings', 'growth',
+                'cashflow', 'memo'
             ];
 
             const getValidCardOrder = (layout) => {
@@ -2748,14 +2664,14 @@ import 'firebase/compat/firestore';
                 setDraggedIndex(null);
             };
 
-            // 카드 폭은 2칸/4칸 두 종류만 사용합니다(6열 그리드). 4칸 카드 4개 + 2칸 카드 10개 = 36칸이라
-            // grid-flow-row-dense와 함께 쓰면 저장된 순서가 어떻든 빈칸 없이 6줄로 채워집니다.
+            // 카드 폭은 2칸/4칸 두 종류만 사용합니다(6열 그리드). 4칸 카드 4개 + 2칸 카드 7개 = 30칸이라
+            // grid-flow-row-dense와 함께 쓰면 4칸 카드마다 2칸 카드가 옆을 채워 빈칸 없이 5줄이 됩니다.
             const getCardColSpan = (cardId) => {
                 switch (cardId) {
-                    case 'net_worth':
-                    case 'telemetry':
                     case 'asset_flow':
+                    case 'loan_trend':
                     case 'lifetime_earnings':
+                    case 'cashflow':
                         return 'col-span-1 lg:col-span-4';
                     default:
                         return 'col-span-1 lg:col-span-2';
@@ -3003,6 +2919,32 @@ import 'firebase/compat/firestore';
             // MoM 계산 헬퍼
             const calcMoM = (curr, prev) => (prev && prev !== 0) ? ((curr - prev) / Math.abs(prev)) * 100 : 0;
 
+            // 투자수익 YTD(올해 1월~viewDate)와 전년 동기간 합계
+            const getYtdInvest = () => {
+                // YTD: 올해 1월~viewDate까지 모든 월 합산
+                const ytdMonths = allMonths.filter(m => m.startsWith(viewYear) && m <= viewDate);
+                let ytdStockProfit = 0, ytdDividend = 0;
+                ytdMonths.forEach(m => {
+                    const d = safeData[m]?.stockProfit || [];
+                    ytdStockProfit += d.filter(i => i.category === 'STOCK_PROFIT' && !isItemHidden(i, 'stockProfit', safeData.meta)).reduce((sum, i) => sum + (evaluateFormula(i.profit) || 0), 0);
+                    ytdDividend   += d.filter(i => i.category === 'DIVIDEND'     && !isItemHidden(i, 'stockProfit', safeData.meta)).reduce((sum, i) => sum + (evaluateFormula(i.dividend) || 0), 0);
+                });
+                const ytdInvestProfit = ytdStockProfit + ytdDividend;
+
+                // 전년 동기간(같은 월수) 합산
+                const prevViewYear = String(Number(viewYear) - 1);
+                const viewMonth = viewDate.split('-')[1];
+                const prevYtdMonths = allMonths.filter(m => m.startsWith(prevViewYear) && m <= `${prevViewYear}-${viewMonth}`);
+                let prevYtdStockProfit = 0, prevYtdDividend = 0;
+                prevYtdMonths.forEach(m => {
+                    const d = safeData[m]?.stockProfit || [];
+                    prevYtdStockProfit += d.filter(i => i.category === 'STOCK_PROFIT' && !isItemHidden(i, 'stockProfit', safeData.meta)).reduce((sum, i) => sum + (evaluateFormula(i.profit) || 0), 0);
+                    prevYtdDividend    += d.filter(i => i.category === 'DIVIDEND'     && !isItemHidden(i, 'stockProfit', safeData.meta)).reduce((sum, i) => sum + (evaluateFormula(i.dividend) || 0), 0);
+                });
+                const prevYtdInvestProfit = prevYtdStockProfit + prevYtdDividend;
+                const hasPrevYtd = prevYtdMonths.length > 0;
+                return { ytdStockProfit, ytdDividend, ytdInvestProfit, prevYtdInvestProfit, hasPrevYtd };
+            };
             const renderScoreCard = (id) => {
                  switch(id) {
                     case 'total': return <CompactScoreCard title="총 자산" value={totalAssets} yoy={calcYoY(totalAssets, prevTotalAssets)} mom={calcMoM(totalAssets, prevMonthAssets)} momDiff={prevMonthAssets !== null ? totalAssets - prevMonthAssets : null} yoyDiff={prevTotalAssets !== null ? totalAssets - prevTotalAssets : null} compareMode={compareMode} onToggleCompare={toggleCompare} icon={Icons.Wallet} breakdown={assetBreakdown} />;
@@ -3032,29 +2974,7 @@ import 'firebase/compat/firestore';
                         </GlassCard>
                     );
                     case 'annual': {
-                        // YTD: 올해 1월~viewDate까지 모든 월 합산
-                        const ytdMonths = allMonths.filter(m => m.startsWith(viewYear) && m <= viewDate);
-                        let ytdStockProfit = 0, ytdDividend = 0;
-                        ytdMonths.forEach(m => {
-                            const d = safeData[m]?.stockProfit || [];
-                            ytdStockProfit += d.filter(i => i.category === 'STOCK_PROFIT' && !isItemHidden(i, 'stockProfit', safeData.meta)).reduce((sum, i) => sum + (evaluateFormula(i.profit) || 0), 0);
-                            ytdDividend   += d.filter(i => i.category === 'DIVIDEND'     && !isItemHidden(i, 'stockProfit', safeData.meta)).reduce((sum, i) => sum + (evaluateFormula(i.dividend) || 0), 0);
-                        });
-                        const ytdInvestProfit = ytdStockProfit + ytdDividend;
-
-                        // 전년 동기간(같은 월수) 합산
-                        const prevViewYear = String(Number(viewYear) - 1);
-                        const viewMonth = viewDate.split('-')[1];
-                        const prevYtdMonths = allMonths.filter(m => m.startsWith(prevViewYear) && m <= `${prevViewYear}-${viewMonth}`);
-                        let prevYtdStockProfit = 0, prevYtdDividend = 0;
-                        prevYtdMonths.forEach(m => {
-                            const d = safeData[m]?.stockProfit || [];
-                            prevYtdStockProfit += d.filter(i => i.category === 'STOCK_PROFIT' && !isItemHidden(i, 'stockProfit', safeData.meta)).reduce((sum, i) => sum + (evaluateFormula(i.profit) || 0), 0);
-                            prevYtdDividend    += d.filter(i => i.category === 'DIVIDEND'     && !isItemHidden(i, 'stockProfit', safeData.meta)).reduce((sum, i) => sum + (evaluateFormula(i.dividend) || 0), 0);
-                        });
-                        const prevYtdInvestProfit = prevYtdStockProfit + prevYtdDividend;
-                        const hasPrevYtd = prevYtdMonths.length > 0;
-
+                        const { ytdStockProfit, ytdDividend, ytdInvestProfit, prevYtdInvestProfit, hasPrevYtd } = getYtdInvest();
                         return <CompactScoreCard 
                             title={`투자수익 (${viewYear} YTD)`}
                             value={ytdInvestProfit} 
@@ -3077,34 +2997,8 @@ import 'firebase/compat/firestore';
             };
             const renderDashboardCard = (cardId) => {
                 switch (cardId) {
-                    case 'telemetry':
-                        return (
-                            <CombinedAssetTelemetry 
-                                totalAssets={totalAssets} 
-                                liquidAssets={liquidAssets} 
-                                liabilities={liabilitiesExclJeonse} 
-                                prevTotalAssets={prevTotalAssets}
-                                prevMonthAssets={prevMonthAssets}
-                                calcYoY={calcYoY}
-                                compareMode={compareMode}
-                                onToggleCompare={toggleCompare}
-                            />
-                        );
-                    case 'net_worth':
-                        return (
-                            <NetWorthHeroCard
-                                netWorth={netWorth}
-                                prevMonthNetWorth={prevMonthNetWorth}
-                                prevYearNetWorth={prevYearData ? prevNetWorth : null}
-                                totalAssets={totalAssets}
-                                liabilities={liabilitiesExclJeonse}
-                                series={netWorthSeries}
-                            />
-                        );
                     case 'net_worth_drivers':
                         return <NetWorthDriversCard drivers={netWorthDrivers.drivers} total={netWorthDrivers.total} hasPrev={!!prevMonthData} prevMonth={prevMonthDate} />;
-                    case 'invest_profit':
-                        return renderScoreCard('annual');
                     case 'asset_flow':
                         return (
                             <CollapsibleCard
@@ -3429,8 +3323,30 @@ import 'firebase/compat/firestore';
                         return null;
                 }
             };
+            const ytdInvest = getYtdInvest();
+            const prevMonthLiabilities = prevMonthData ? (prevMonthAssets || 0) - (prevMonthNetWorth || 0) : null;
+            const kpiDebtRatio = netWorth > 0 ? (liabilitiesExclJeonse / netWorth) * 100 : null;
             return (
                 <div className="space-y-6 pb-12 animate-fade-in select-none">
+                    {/* 상단 KPI 한 줄 */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+                        <KpiCard label="순자산" value={netWorth} accent extra={<MiniSparkline series={netWorthSeries} />}>
+                            <div><DeltaLine label="전월" diff={prevMonthData ? netWorth - prevMonthNetWorth : null} base={prevMonthNetWorth} /></div>
+                            <div><DeltaLine label="전년" diff={prevYearData ? netWorth - prevNetWorth : null} base={prevNetWorth} /></div>
+                        </KpiCard>
+                        <KpiCard label="총 보유자산" value={totalAssets}>
+                            <div><DeltaLine label="전년" diff={prevYearData ? totalAssets - prevTotalAssets : null} base={prevTotalAssets} /></div>
+                            <div className="text-slate-400 truncate">유동 <KRW value={liquidAssets} /> · 비유동 <KRW value={Math.max(0, totalAssets - liquidAssets)} /></div>
+                        </KpiCard>
+                        <KpiCard label="총 부채 (전세 제외)" value={liabilitiesExclJeonse} valueClass="text-rose-400">
+                            <div><DeltaLine label="전월" diff={prevMonthData ? liabilitiesExclJeonse - prevMonthLiabilities : null} base={prevMonthLiabilities} /></div>
+                            <div className="text-slate-400 truncate">부채비율 {kpiDebtRatio === null ? '—' : `${Math.round(kpiDebtRatio)}%`} · 순자산 대비</div>
+                        </KpiCard>
+                        <KpiCard label={`투자수익 (${viewYear} YTD)`} value={ytdInvest.ytdInvestProfit}>
+                            <div><DeltaLine label="전년 동기" diff={ytdInvest.hasPrevYtd ? ytdInvest.ytdInvestProfit - ytdInvest.prevYtdInvestProfit : null} base={ytdInvest.prevYtdInvestProfit} /></div>
+                            <div className="text-slate-400 truncate">실현 <KRW value={ytdInvest.ytdStockProfit} /> · 배당 <KRW value={ytdInvest.ytdDividend} /></div>
+                        </KpiCard>
+                    </div>
                     <div className="grid grid-cols-1 lg:grid-cols-6 lg:grid-flow-row-dense gap-6 items-stretch">
                         {cardOrder.map((cardId, index) => {
                             const cardContent = renderDashboardCard(cardId);
@@ -4467,6 +4383,10 @@ import 'firebase/compat/firestore';
 
         function App() {
             const [user, setUser] = useState(null);
+            const [authReady, setAuthReady] = useState(false);
+            const [cloudHydrated, setCloudHydrated] = useState(false);
+            const [syncError, setSyncError] = useState(null);
+            const [authError, setAuthError] = useState(null);
             const [dashboardViewDate, setDashboardViewDate] = useState(() => {
                 const saved = localStorage.getItem('financialData');
                 const parsed = saved ? JSON.parse(saved) : {};
@@ -4497,6 +4417,10 @@ import 'firebase/compat/firestore';
                     return next;
                 });
             }, []);
+            // 마지막으로 클라우드와 일치를 확인한 시각 (저장 성공 또는 클라우드 스냅샷 수신)
+            const [lastSavedAt, setLastSavedAt] = useState(null);
+            const [nowTick, setNowTick] = useState(Date.now());
+            useEffect(() => { const id = setInterval(() => setNowTick(Date.now()), 30000); return () => clearInterval(id); }, []);
             const darkMode = true;
             useEffect(() => {
                 document.documentElement.classList.add('dark');
@@ -4524,9 +4448,53 @@ import 'firebase/compat/firestore';
                 document.addEventListener('visibilitychange', onVisibility);
                 return () => { window.removeEventListener('pagehide', flush); document.removeEventListener('visibilitychange', onVisibility); };
             }, []);
-            useEffect(() => { if (!auth) return; const initAuth = async () => { if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) await auth.signInWithCustomToken(__initial_auth_token); else await auth.signInAnonymously(); }; initAuth(); const unsubscribe = auth.onAuthStateChanged(setUser); return () => unsubscribe(); }, []);
-            useEffect(() => { if (!user || !db) return; localStorage.setItem('fm_sync_id', syncId); const docRef = db.doc(`artifacts/${appId}/public/data/financial_sheets/${syncId}`); const unsubscribe = docRef.onSnapshot((docSnap) => { if (docSnap.exists) { const cloudData = docSnap.data(); setFinancialData(prev => { if (JSON.stringify(prev) !== JSON.stringify(cloudData)) return cloudData; return prev; }); setLastUpdated(Date.now()); } }); return () => unsubscribe(); }, [user, syncId]);
-            useEffect(() => { if (!user || !db) return; setIsSyncing(true); const timeoutId = setTimeout(async () => { try { await db.doc(`artifacts/${appId}/public/data/financial_sheets/${syncId}`).set(financialData); setIsSyncing(false); } catch (err) { console.error(err); } }, 1500); return () => clearTimeout(timeoutId); }, [financialData, user, syncId]);
+            // 마지막으로 클라우드와 일치한 데이터(JSON) — 같은 내용을 다시 저장하지 않기 위해 사용
+            const lastSyncedJsonRef = useRef(null);
+            useEffect(() => {
+                if (!auth) return;
+                // 익명 로그인 제거: Google 로그인한 허용 계정만 동기화합니다.
+                const unsubscribe = auth.onAuthStateChanged((u) => {
+                    if (u && u.isAnonymous) { auth.signOut(); setUser(null); }
+                    else setUser(u);
+                    setAuthReady(true);
+                });
+                return () => unsubscribe();
+            }, []);
+            useEffect(() => {
+                if (!isAllowedUser(user) || !db) return;
+                localStorage.setItem('fm_sync_id', syncId);
+                setCloudHydrated(false);
+                lastSyncedJsonRef.current = null;
+                const docRef = db.doc(`artifacts/${appId}/public/data/financial_sheets/${syncId}`);
+                const unsubscribe = docRef.onSnapshot((docSnap) => {
+                    if (docSnap.exists) {
+                        const cloudData = docSnap.data();
+                        const cloudJson = JSON.stringify(cloudData);
+                        lastSyncedJsonRef.current = cloudJson;
+                        setLastSavedAt(Date.now());
+                        // 내가 방금 저장한 내용이 되돌아온 경우 등 내용이 같으면 화면을 다시 그리지 않습니다.
+                        if (JSON.stringify(financialDataRef.current) !== cloudJson) {
+                            setFinancialData(cloudData);
+                            setLastUpdated(Date.now());
+                        }
+                    }
+                    // 첫 스냅샷(문서 유무 확인)을 받은 뒤에만 저장을 허용 → 동기화 키 변경 시 로컬 데이터가 클라우드를 덮어쓰는 문제 방지
+                    setCloudHydrated(true);
+                }, (err) => { console.error('Firestore 구독 오류:', err); setSyncError(err.code || 'error'); });
+                return () => unsubscribe();
+            }, [user, syncId]);
+            useEffect(() => {
+                if (!isAllowedUser(user) || !db || !cloudHydrated) return;
+                const json = JSON.stringify(financialData);
+                if (json === lastSyncedJsonRef.current) return;
+                setIsSyncing(true);
+                const timeoutId = setTimeout(async () => {
+                    try { await db.doc(`artifacts/${appId}/public/data/financial_sheets/${syncId}`).set(financialData); lastSyncedJsonRef.current = json; setLastSavedAt(Date.now()); setSyncError(null); }
+                    catch (err) { console.error('Firestore 저장 오류:', err); setSyncError(err.code || 'error'); }
+                    finally { setIsSyncing(false); }
+                }, 1500);
+                return () => clearTimeout(timeoutId);
+            }, [financialData, user, syncId, cloudHydrated]);
             const handleResetData = () => { if (confirm("Are you sure you want to reset all data? This cannot be undone.")) { const initial = generateInitialData(); setFinancialData(initial); localStorage.removeItem('financialData'); } };
 
             // Google Sheets Integration State & Hooks
@@ -4661,6 +4629,43 @@ import 'firebase/compat/firestore';
                 if (newIdx >= 0 && newIdx < dashboardAllMonths.length) setDashboardViewDate(dashboardAllMonths[newIdx]);
             };
 
+            if (!isAllowedUser(user)) {
+                const handleLogin = async () => {
+                    setAuthError(null);
+                    try { await signInWithGoogle(); } catch (e) { console.error(e); setAuthError('로그인에 실패했습니다. 다시 시도해 주세요.'); }
+                };
+                const blocked = user && !isAllowedUser(user);
+                return (
+                    <div className="h-screen flex items-center justify-center quantum-bg toss-app font-sans text-slate-200">
+                        <div className="w-full max-w-sm mx-4 p-8 rounded-2xl bg-white/5 border border-white/10 backdrop-blur text-center space-y-5">
+                            <div className="text-2xl font-bold">Our-Vault</div>
+                            {!authReady ? (
+                                <div className="text-slate-400 text-sm">인증 상태 확인 중…</div>
+                            ) : blocked ? (
+                                <>
+                                    <div className="text-rose-400 text-sm">접근 권한이 없는 계정입니다.<br/>({user.email})</div>
+                                    <button onClick={() => auth.signOut()} className="w-full py-3 rounded-xl bg-white/10 hover:bg-white/20 font-bold">다른 계정으로 로그인</button>
+                                </>
+                            ) : (
+                                <>
+                                    <div className="text-slate-400 text-sm">허용된 Google 계정으로 로그인해 주세요.</div>
+                                    <button onClick={handleLogin} className="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-500 font-bold">Google로 로그인</button>
+                                    {authError && <div className="text-rose-400 text-xs">{authError}</div>}
+                                </>
+                            )}
+                        </div>
+                    </div>
+                );
+            }
+
+            const syncStatus = (() => {
+                const ago = (t) => { const sec = Math.max(0, Math.round((nowTick - t) / 1000)); return sec < 60 ? '방금' : sec < 3600 ? `${Math.floor(sec / 60)}분 전` : `${Math.floor(sec / 3600)}시간 전`; };
+                if (syncError) return { label: '저장 실패', title: `클라우드 저장에 실패했어요 (${syncError}). 입력한 내용은 이 기기에 남아 있어요.`, chip: 'bg-rose-500/10 border-rose-500/40 text-rose-400', dot: 'bg-rose-400' };
+                if (isSyncing) return { label: '저장 중…', title: '변경 내용을 클라우드에 저장하고 있어요.', chip: 'bg-amber-500/10 border-amber-500/30 text-amber-400', dot: 'bg-amber-400 animate-pulse' };
+                if (!cloudHydrated) return { label: '불러오는 중…', title: '클라우드 데이터를 불러오고 있어요.', chip: 'bg-white/5 border-white/10 text-slate-400', dot: 'bg-slate-400 animate-pulse' };
+                return { label: lastSavedAt ? `저장됨 · ${ago(lastSavedAt)}` : '저장됨', title: `클라우드와 동기화됨${lastSavedAt ? ` (${new Date(lastSavedAt).toLocaleTimeString('ko-KR')})` : ''}`, chip: 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400', dot: 'bg-emerald-400' };
+            })();
+
             return (
                 <ErrorBoundary>
                     <div className={`h-screen font-sans overflow-hidden flex flex-col transition-all duration-300 quantum-bg relative toss-app ${privacyMode ? 'privacy-on' : ''}`}>
@@ -4715,28 +4720,15 @@ import 'firebase/compat/firestore';
                                         {privacyMode ? <Icons.EyeOff className="w-4 h-4"/> : <Icons.Eye className="w-4 h-4"/>}
                                     </button>
                                     {/* Mobile: icon-only sync button */}
-                                    <button onClick={() => setShowSyncModal(true)} className="sm:hidden text-[#3182f6] p-1.5 rounded-full bg-[#3182f6]/10 border border-[#3182f6]/30 flex items-center" title="Sync">
-                                        <div className={`w-1.5 h-1.5 rounded-full ${isSyncing ? 'bg-fuchsia-500 animate-pulse' : 'bg-[#3182f6]'}`} />
+                                    <button onClick={() => setShowSyncModal(true)} className={`sm:hidden p-1.5 rounded-full border flex items-center ${syncStatus.chip}`} title={syncStatus.label}>
+                                        <div className={`w-1.5 h-1.5 rounded-full ${syncStatus.dot}`} />
                                     </button>
-                                    {/* Desktop: full QUANTUM_LINK button */}
-                                    <button onClick={() => setShowSyncModal(true)} className="hidden sm:flex text-[12px] font-semibold bg-[#3182f6]/10 border border-[#3182f6]/30 text-[#3182f6] rounded-full px-3 py-1 items-center gap-1.5 transition-all hover:bg-[#3182f6]/20">
-                                        <div className={`w-1.5 h-1.5 rounded-full ${isSyncing ? 'bg-fuchsia-500 animate-pulse' : 'bg-[#3182f6]'}`} />
-                                        <span>{isSyncing ? '저장 중' : '자동 저장됨'}</span>
+                                    {/* Desktop: 실제 동기화 상태 (클릭 시 동기화 키 설정) */}
+                                    <button onClick={() => setShowSyncModal(true)} title={syncStatus.title} className={`hidden sm:flex text-[12px] font-semibold rounded-full px-3 py-1 items-center gap-1.5 border transition-colors hover:brightness-125 ${syncStatus.chip}`}>
+                                        <div className={`w-1.5 h-1.5 rounded-full ${syncStatus.dot}`} />
+                                        <span>{syncStatus.label}</span>
                                     </button>
-                                    <div className="hidden sm:flex text-[12px] font-semibold bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 rounded-full px-3 py-1 items-center gap-2">
-                                        <div className="gyro-container">
-                                            <div className="gyro-ring gyro-ring-1"></div>
-                                            <div className="gyro-ring gyro-ring-2"></div>
-                                            <div className="gyro-ring gyro-ring-3"></div>
-                                            <div className="gyro-core"></div>
-                                        </div>
-                                        <span>시스템 정상</span>
-                                    </div>
-                                    <div className="hidden sm:flex text-[12px] font-semibold bg-fuchsia-500/10 border border-fuchsia-500/30 text-fuchsia-400 rounded-full px-3 py-1 items-center gap-1.5">
-                                        <div className="w-1.5 h-1.5 rounded-full bg-fuchsia-400" />
-                                        <span>데이터 연결됨</span>
-                                    </div>
-                                    <button onClick={handleResetData} className="hidden sm:flex text-slate-500 hover:text-rose-500 transition-colors p-1.5 rounded-lg border border-white/5 hover:border-rose-500/30 hover:bg-rose-500/10" title="Reset All Data">
+                                    <button onClick={handleResetData} className="hidden sm:flex text-slate-500 hover:text-rose-500 transition-colors p-1.5 rounded-lg border border-white/5 hover:border-rose-500/30 hover:bg-rose-500/10" title="전체 데이터 초기화">
                                         <Icons.RefreshCw className="w-3.5 h-3.5"/>
                                     </button>
                                 </div>
@@ -4753,47 +4745,25 @@ import 'firebase/compat/firestore';
                             )}
                         </div>
                         <div className="flex-1 flex overflow-hidden relative z-10">
-                            {/* Left Side Console Menu for desktop viewports */}
-                            <aside className="hidden lg:flex flex-col w-64 border-r border-white/5 bg-black/25 backdrop-blur-xl p-6 overflow-y-auto shrink-0 justify-between">
-                                <div className="space-y-6">
-                                    <div className="text-[13px] text-slate-500 font-bold tracking-wide font-grotesk pl-2">메뉴</div>
-                                    <div className="space-y-1.5">
-                                        {TABS.map(tab => (
-                                            <button 
-                                                key={tab.id} 
-                                                onClick={() => setActiveTab(tab.id)} 
-                                                className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-base font-bold transition-all ${activeTab === tab.id ? 'bg-[#3182f6]/10 border border-[#3182f6]/30 text-[#3182f6] shadow-lg shadow-[#3182f6]/5' : 'text-slate-400 hover:bg-white/5 hover:text-white border border-transparent'}`}
-                                            >
-                                                <tab.icon className={`w-[18px] h-[18px] shrink-0 ${activeTab === tab.id ? 'text-[#3182f6]' : 'text-slate-500'}`}/> 
-                                                <span className="font-grotesk">{tab.label}</span>
-                                            </button>
-                                        ))}
-                                        <a 
-                                            href={`https://docs.google.com/spreadsheets/d/${googleSpreadsheetId}/edit`} 
-                                            target="_blank" 
-                                            rel="noopener noreferrer"
-                                            className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-base font-bold transition-all text-slate-400 hover:bg-white/5 hover:text-white border border-transparent group"
-                                        >
-                                            <Icons.ExternalLink className="w-[18px] h-[18px] shrink-0 text-slate-500 group-hover:text-slate-300"/> 
-                                            <span className="font-grotesk whitespace-nowrap">구글 시트 열기</span>
-                                        </a>
-                                    </div>
-
-                                </div>
-
-                                <div className="space-y-2 mt-auto border-t border-white/5 pt-6 font-mono text-[11px] text-slate-500">
-                                    <div className="flex justify-between">
-                                        <span>SYS_SHIELD:</span>
-                                        <span className="text-cyan-400 font-bold">SECURED</span>
-                                    </div>
-                                    <div className="flex justify-between">
-                                        <span>INTEGRITY:</span>
-                                        <span className="text-emerald-400 font-bold">100% OK</span>
-                                    </div>
-                                    <div className="flex justify-between">
-                                        <span>FIREBASE:</span>
-                                        <span className="text-pink-400 font-bold">CONNECTED</span>
-                                    </div>
+                            {/* 데스크톱 좌측 아이콘 레일 */}
+                            <aside className="hidden lg:flex flex-col items-center w-[76px] border-r border-white/5 bg-black/25 py-5 shrink-0 overflow-y-auto">
+                                <nav className="flex flex-col items-center gap-1.5 w-full px-2">
+                                    {TABS.map(tab => (
+                                        <button key={tab.id} onClick={() => setActiveTab(tab.id)} title={tab.label} aria-current={activeTab === tab.id ? 'page' : undefined}
+                                            className={`w-full flex flex-col items-center gap-1 py-2.5 rounded-xl text-[11px] font-bold transition-colors border ${activeTab === tab.id ? 'bg-[#3182f6]/10 border-[#3182f6]/30 text-[#3182f6]' : 'border-transparent text-slate-500 hover:text-slate-200 hover:bg-white/5'}`}>
+                                            <tab.icon className="w-5 h-5" />
+                                            <span className="leading-none">{tab.label.replace('자산 ', '').replace('데이터 연결', '데이터')}</span>
+                                        </button>
+                                    ))}
+                                    <a href={`https://docs.google.com/spreadsheets/d/${googleSpreadsheetId}/edit`} target="_blank" rel="noopener noreferrer" title="구글 시트 열기"
+                                        className="w-full flex flex-col items-center gap-1 py-2.5 rounded-xl text-[11px] font-bold border border-transparent text-slate-500 hover:text-slate-200 hover:bg-white/5 transition-colors">
+                                        <Icons.ExternalLink className="w-5 h-5" />
+                                        <span className="leading-none">시트</span>
+                                    </a>
+                                </nav>
+                                <div className="mt-auto flex flex-col items-center gap-2 pt-3 border-t border-white/5 w-full">
+                                    <div className="w-9 h-9 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-[13px] font-bold text-slate-300" title={user?.email || ''}>{user?.email ? user.email[0].toUpperCase() : '-'}</div>
+                                    <button onClick={() => auth.signOut()} title="로그아웃" aria-label="로그아웃" className="text-[11px] font-semibold text-slate-500 hover:text-slate-200 transition-colors">로그아웃</button>
                                 </div>
                             </aside>
 
