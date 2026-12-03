@@ -58,6 +58,8 @@ index.html  (단일 파일 SPA)
 ```
 
 ### 자산 카테고리 (`ASSET_CATEGORIES`)
+> 각 카테고리는 화면용 한글 `label`과 내보내기·호환용 영문 `en`을 가집니다. CSV 내보내기는 `en`을 씁니다.
+
 | Key | 의미 |
 |---|---|
 | `SAVINGS` | 예·적금, 현금, 파킹통장 |
@@ -96,6 +98,7 @@ index.html  (단일 파일 SPA)
 | `NetWorthDriversCard` | 이번 달 순자산 변화 요인(자산군별 증감 + 부채 상환/증가). |
 | `AssetAllocationCard` | 자산군별 현재 비중 vs 목표 비중(`meta.assetAllocationTargets`, 카테고리 키별 %). 5%p 이상 이탈 시 강조. |
 | `KRW` | 요약 화면용 금액 표시 컴포넌트. 억·만 표기, 마우스 오버 시 정확한 금액. |
+| 금액 숨기기 | 헤더 눈 아이콘. `privacyMode`(localStorage) → 루트에 `privacy-on` 클래스, `.privacy-amount`·차트 Y축·툴팁을 블러. 새 금액 표시에는 `KRW`를 쓰거나 `privacy-amount` 클래스를 붙일 것. |
 | `CompactScoreCard` | 총 자산·순자산·부채·투자 카드. **YoY ↔ MoM 비교 토글** 지원. |
 | `CombinedAssetTelemetry` | 총 보유자산 대형 카드. YoY/MoM 토글 + 절대 금액 차이 표시. |
 | `GenericSpreadsheet` | 자산·예산·대출·주식손익 데이터를 엑셀형 테이블로 편집. |
@@ -140,6 +143,8 @@ chartZoom: '1Y' | '3Y' | '5Y' | 'ALL'   ← Dashboard useState
 | `evaluateFormula(val)` | `"=100+200"` 같은 수식 문자열을 숫자로 평가 |
 | `formatCurrency(val)` | 원 단위 전체 자릿수(`134,600,000`). 시트·툴팁·계산기 등 정확한 값이 필요한 곳에 사용 |
 | `formatKoreanAmount(val)` | 억·만 표기(`1억 3,460만`). 요약 카드에는 `<KRW value={...} />`로 사용 |
+| `formatAxisKRW(val)` | 차트 축 눈금용 짧은 표기(`1.4억`, `3,500만`). 모든 Y축 `tickFormatter`에 사용 |
+| `findCategoryByLabel(cats, label)` | 시트 가져오기 시 한글 라벨·영문(`en`)·키를 모두 카테고리 키로 매칭 |
 | `formatNumberWithCommas(val)` | 천 단위 쉼표 포맷 |
 | `getPreviousMonth(ym)` | 전월 키 반환 (YoY에 사용 금지) |
 | `normalizeCategory(cat, type)` | 다양한 카테고리 문자열을 표준 키로 정규화 |
@@ -213,6 +218,7 @@ our-vault/
 | 2026-08-13 | 자산 흐름 차트 기간 줌 (1Y/3Y/5Y/ALL) 추가 |
 | 2026-08-13 | **버그 수정**: YoY 계산에 `getPreviousMonth`(전월) 사용하던 문제를 전년 동월로 수정 |
 | 2026-12-01 | **투자(Portfolio) 탭 제거**: `InvestmentPortfolio` 및 관련 컴포넌트, `Portfolio_Raw` 시트 연동, 환율 API 호출 삭제 |
+| 2026-12-03 | **UI 7~10**: 금액 숨기기 토글, 카테고리·차트·리포트 문구 한글화(축 억/만, 자산 흐름 범례·부채비율 우축 자동 범위, 대출 추이에서 전세 제외, 데이터 없는 자산군 범례 숨김), 상승=빨강/하락=파랑, 배경 블롭·글로우 제거, 카드 애니메이션 단축, 모바일 하단 탭 바 |
 | 2026-12-03 | **대시보드 배치·카드 정리**: 카드 폭을 2칸/4칸으로 통일 + `grid-flow-row-dense`로 빈칸 제거, '카드 배치 기본값으로' 버튼. 도넛 3개를 막대형(자산 배분 목표 대비, 연간 적립 비율, 대출 현황)으로 교체. 재무건전성 레이더 → 지표 막대. 사이드바 가짜 상태·명언·중복 점수 제거. 연간 적립 비율이 수식 금액을 0으로 계산하던 버그 수정 |
 | 2026-12-03 | **대시보드 UI 개선**: 억·만 금액 표기(`KRW`), 순자산 히어로 카드, 이번 달 변화 요인 카드 추가. 상단 카드 기본 순서 변경 |
 | 2026-12-03 | **부동산 탭 제거**: 좌측 메뉴 `부동산`, `RealEstateSheet`, `safeData.realEstate` 배열 합산 로직 삭제 (`REAL_ESTATE` 자산 카테고리는 유지) |

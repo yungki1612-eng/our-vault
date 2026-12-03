@@ -166,14 +166,30 @@ import 'firebase/compat/firestore';
             return `${sign}${KRW_NUMBER_FORMAT.format(eok)}억${rest > 0 ? ` ${KRW_NUMBER_FORMAT.format(rest)}만` : ''}`;
         };
 
+        // 금액 숨기기 모드: App이 렌더 시 갱신. 켜져 있으면 정확한 금액 툴팁(title)도 감춥니다.
+        const PRIVACY_STATE = { on: false };
+
         // signed: 양수에 '+' 표시 / suffix: 뒤에 붙일 단위(예: '원')
         const KRW = ({ value, signed = false, suffix = '', className = '' }) => {
             const num = typeof value === 'number' && !isNaN(value) ? value : 0;
             return (
-                <span className={`tabular-nums ${className}`} title={`${num < 0 ? '-' : ''}₩${KRW_NUMBER_FORMAT.format(Math.abs(num))}`}>
+                <span className={`tabular-nums privacy-amount ${className}`} title={PRIVACY_STATE.on ? undefined : `${num < 0 ? '-' : ''}₩${KRW_NUMBER_FORMAT.format(Math.abs(num))}`}>
                     {signed && num > 0 ? '+' : ''}{formatKoreanAmount(num)}{suffix}
                 </span>
             );
+        };
+
+        // 차트 축 눈금용 짧은 금액 표기: 12억 / 3.5억 / 8,000만 / 50만
+        const formatAxisKRW = (val) => {
+            const n = Number(val) || 0;
+            const abs = Math.abs(n);
+            const sign = n < 0 ? '-' : '';
+            if (abs >= 100000000) {
+                const eok = abs / 100000000;
+                return `${sign}${eok >= 10 ? Math.round(eok) : Math.round(eok * 10) / 10}억`;
+            }
+            if (abs >= 10000) return `${sign}${KRW_NUMBER_FORMAT.format(Math.round(abs / 10000))}만`;
+            return `${sign}${KRW_NUMBER_FORMAT.format(abs)}`;
         };
 
         const formatNumberWithCommas = (value) => {
@@ -239,33 +255,39 @@ import 'firebase/compat/firestore';
         };
 
         const ASSET_CATEGORIES = {
-            SAVINGS:       { label: 'Savings',   color: '#3B82F6', bg: 'bg-blue-500/10',    text: 'text-blue-400' }, 
-            INVESTMENT:    { label: 'Stocks',     color: '#8B5CF6', bg: 'bg-violet-500/10',  text: 'text-violet-400' }, 
-            COIN:          { label: 'Crypto',     color: '#F59E0B', bg: 'bg-amber-500/10',   text: 'text-amber-400' }, 
-            REAL_ESTATE:   { label: 'Real Estate',   color: '#10B981', bg: 'bg-emerald-500/10', text: 'text-emerald-400' }, 
-            PENSION:       { label: 'Pension',     color: '#EC4899', bg: 'bg-pink-500/10',    text: 'text-pink-400' }  
+            SAVINGS:       { label: '예적금·현금', en: 'Savings',   color: '#3B82F6', bg: 'bg-blue-500/10',    text: 'text-blue-400' }, 
+            INVESTMENT:    { label: '주식·펀드', en: 'Stocks',     color: '#8B5CF6', bg: 'bg-violet-500/10',  text: 'text-violet-400' }, 
+            COIN:          { label: '가상자산', en: 'Crypto',     color: '#F59E0B', bg: 'bg-amber-500/10',   text: 'text-amber-400' }, 
+            REAL_ESTATE:   { label: '부동산', en: 'Real Estate',   color: '#10B981', bg: 'bg-emerald-500/10', text: 'text-emerald-400' }, 
+            PENSION:       { label: '연금', en: 'Pension',     color: '#EC4899', bg: 'bg-pink-500/10',    text: 'text-pink-400' }  
         };
 
         const BUDGET_CATEGORIES = {
-            INCOME:  { label: 'Income', type: 'income',  bg: 'bg-sky-500/10',  text: 'text-sky-400' },
-            SAVING:  { label: 'Savings', type: 'expense', bg: 'bg-teal-500/10',  text: 'text-teal-400' }, 
-            INVEST:  { label: 'Investment', type: 'expense', bg: 'bg-indigo-500/10', text: 'text-indigo-400' }, 
-            EXPENSE: { label: 'Expenses', type: 'expense', bg: 'bg-rose-500/10',  text: 'text-rose-400' },        
+            INCOME:  { label: '수입', en: 'Income', type: 'income',  bg: 'bg-sky-500/10',  text: 'text-sky-400' },
+            SAVING:  { label: '저축', en: 'Savings', type: 'expense', bg: 'bg-teal-500/10',  text: 'text-teal-400' }, 
+            INVEST:  { label: '투자', en: 'Investment', type: 'expense', bg: 'bg-indigo-500/10', text: 'text-indigo-400' }, 
+            EXPENSE: { label: '지출', en: 'Expenses', type: 'expense', bg: 'bg-rose-500/10',  text: 'text-rose-400' },        
         };
 
         // Stock Profit Categories (Category 1)
         const STOCK_PROFIT_CATEGORIES = {
-            DIVIDEND:     { label: 'Dividend',   color: '#10B981', bg: 'bg-emerald-500/10',  text: 'text-emerald-400' },
-            STOCK_PROFIT: { label: 'Stock Profit', color: '#6366F1', bg: 'bg-indigo-500/10',   text: 'text-indigo-400' },
+            DIVIDEND:     { label: '배당금', en: 'Dividend',   color: '#10B981', bg: 'bg-emerald-500/10',  text: 'text-emerald-400' },
+            STOCK_PROFIT: { label: '주식손익', en: 'Stock Profit', color: '#6366F1', bg: 'bg-indigo-500/10',   text: 'text-indigo-400' },
         };
 
         const LOAN_CATEGORIES = {
-            DEBT:  { label: 'Debt',   bg: 'bg-rose-500/10',  text: 'text-rose-400' },
-            LEASE: { label: 'Lease',  bg: 'bg-amber-500/10', text: 'text-amber-400' },
+            DEBT:  { label: '대출', en: 'Debt',   bg: 'bg-rose-500/10',  text: 'text-rose-400' },
+            LEASE: { label: '전세', en: 'Lease',  bg: 'bg-amber-500/10', text: 'text-amber-400' },
         };
 
         // Stock Profit Persons (Category 2)
         const STOCK_PROFIT_PERSONS = ['Yungki', 'Sua'];
+
+        // 시트에서 읽은 카테고리 문자열 → 카테고리 키. 한글 라벨·영문(en)·키 모두 허용 (예: '연금', 'Pension', 'PENSION')
+        const findCategoryByLabel = (cats, catLabel) => {
+            const upper = String(catLabel || '').toUpperCase();
+            return Object.entries(cats).find(([k, v]) => v.label === catLabel || k === upper || (v.en && v.en.toUpperCase() === upper) || v.label.toUpperCase() === upper);
+        };
 
         const normalizeCategory = (cat, type) => {
             const upper = String(cat || '').toUpperCase().trim();
@@ -385,7 +407,7 @@ import 'firebase/compat/firestore';
                         const catLabel = (row[col1Idx] || '').trim();
                         category2 = (row[col2Idx] || '').trim();
                         name = (row[col3Idx] || '').trim();
-                        const matchedKey = Object.entries(STOCK_PROFIT_CATEGORIES).find(([k, v]) => v.label === catLabel || k === catLabel.toUpperCase() || v.label.toUpperCase() === catLabel.toUpperCase());
+                        const matchedKey = findCategoryByLabel(STOCK_PROFIT_CATEGORIES, catLabel);
                         category = matchedKey ? matchedKey[0] : (catLabel.includes('배당') || catLabel.toLowerCase().includes('dividend') ? 'DIVIDEND' : 'STOCK_PROFIT');
                     } else if (type === 'stockProfit') {
                         // 구형 포맷 호환: 항목명,구분 or 구분,항목명
@@ -403,7 +425,7 @@ import 'firebase/compat/firestore';
                         category2 = (row[col2Idx] || '').trim();
                         name = (row[col3Idx] || '').trim();
                         const cats = type === 'assets' ? ASSET_CATEGORIES : BUDGET_CATEGORIES;
-                        const matchedKey = Object.entries(cats).find(([k, v]) => v.label === catLabel || k === catLabel.toUpperCase() || v.label.toUpperCase() === catLabel.toUpperCase());
+                        const matchedKey = findCategoryByLabel(cats, catLabel);
                         category = matchedKey ? matchedKey[0] : normalizeCategory(catLabel, type);
                     } else if (isNewNameFormat && type === 'loans') {
                         name = (row[colNameIdx] || '').trim();
@@ -502,7 +524,7 @@ import 'firebase/compat/firestore';
                 const categories = type === 'assets' ? ASSET_CATEGORIES : BUDGET_CATEGORIES;
                 csvContent += 'Category,Subcategory,Item Name,' + months.join(',') + '\n';
                 uniqueItemsOrdered.forEach(({ name, category, category2 }) => {
-                    const catLabel = categories[category]?.label || category || '';
+                    const catLabel = categories[category]?.en || categories[category]?.label || category || '';
                     const row = [`"${catLabel}"`, `"${category2}"`, `"${name}"`];
                     months.forEach(m => {
                         const found = (data[m]?.[listKey] || []).find(i =>
@@ -530,7 +552,7 @@ import 'firebase/compat/firestore';
                 // 새 포맷: Category, Subcategory, Item Name, 날짜...
                 csvContent += 'Category,Subcategory,Item Name,' + months.join(',') + '\n';
                 uniqueItemsOrdered.forEach(({ name, category, category2 }) => {
-                    const catLabel = STOCK_PROFIT_CATEGORIES[category]?.label || category || '';
+                    const catLabel = STOCK_PROFIT_CATEGORIES[category]?.en || STOCK_PROFIT_CATEGORIES[category]?.label || category || '';
                     const row = [`"${catLabel}"`, `"${category2}"`, `"${name}"`];
                     months.forEach(m => {
                         const found = (data[m]?.[listKey] || []).find(i =>
@@ -1320,7 +1342,7 @@ import 'firebase/compat/firestore';
                     <GlassCard className="p-6 border-l-4 border-slate-600">
                         <div className="flex items-center gap-3 mb-4">
                             <div className="p-1.5 rounded-lg bg-slate-500/10 border border-slate-500/20 text-slate-400"><Icons.Activity className="w-4 h-4" /></div>
-                            <h3 className="font-bold text-slate-300 text-base uppercase tracking-wider font-grotesk">Monthly Performance Report</h3>
+                            <h3 className="font-bold text-slate-300 text-base uppercase tracking-wider font-grotesk">월간 성과 리포트</h3>
                             <span className="text-[12px] font-mono text-slate-500 bg-slate-500/10 px-2 py-0.5 rounded border border-slate-500/20">{viewDate}</span>
                         </div>
                         <div className="flex flex-col sm:flex-row items-start sm:items-center gap-6 py-2">
@@ -1352,7 +1374,7 @@ import 'firebase/compat/firestore';
                     <div className="px-6 pt-5 pb-4 flex flex-wrap items-center justify-between gap-3 border-b border-white/5">
                         <div className="flex items-center gap-3">
                             <div className="p-1.5 rounded-lg bg-cyan-500/10 border border-cyan-500/20 text-cyan-400"><Icons.Activity className="w-4 h-4" /></div>
-                            <h3 className="font-bold text-slate-200 text-lg uppercase tracking-wider font-grotesk">Monthly Performance Report</h3>
+                            <h3 className="font-bold text-slate-200 text-lg uppercase tracking-wider font-grotesk">월간 성과 리포트</h3>
                             <span className="text-sm font-mono text-cyan-400 bg-cyan-500/10 px-2 py-0.5 rounded border border-cyan-500/20">{viewDate}</span>
                         </div>
                         <span className="text-[13px] font-bold text-slate-500 uppercase tracking-wider font-grotesk">vs {prevMonthKey}</span>
@@ -1515,7 +1537,7 @@ import 'firebase/compat/firestore';
                                 <Icons.Activity className="w-5 h-5" />
                             </div>
                             <div>
-                                <h2 className="text-xl font-black text-white font-grotesk tracking-tight">Monthly Reports</h2>
+                                <h2 className="text-xl font-black text-white font-grotesk tracking-tight">월간 리포트</h2>
                                 <p className="text-sm text-slate-500">자산관리사 관점의 월별 재무 성과 분석</p>
                             </div>
                         </div>
@@ -1534,7 +1556,7 @@ import 'firebase/compat/firestore';
                     {annualKPI && (
                         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
                             {[
-                                { label: '연간 순자산 변화', value: annualKPI.netWorthDelta, format: v => <KRW value={Math.round(v)} signed />, color: annualKPI.netWorthDelta >= 0 ? 'text-emerald-400' : 'text-rose-400', icon: Icons.TrendingUp, sub: `${annualKPI.monthCount}개월 누적` },
+                                { label: '연간 순자산 변화', value: annualKPI.netWorthDelta, format: v => <KRW value={Math.round(v)} signed />, color: annualKPI.netWorthDelta >= 0 ? 'text-rose-400' : 'text-[#4e8ff8]', icon: Icons.TrendingUp, sub: `${annualKPI.monthCount}개월 누적` },
                                 { label: '연평균 저축률', value: annualKPI.avgSavings, format: v => `${v.toFixed(1)}%`, color: annualKPI.avgSavings >= 20 ? 'text-emerald-400' : annualKPI.avgSavings >= 10 ? 'text-amber-400' : 'text-rose-400', icon: Icons.Coins, sub: '목표 20% 이상' },
                                 { label: '연간 총 투자금액', value: annualKPI.totalInvest, format: v => <KRW value={v} />, color: 'text-indigo-400', icon: Icons.CandlestickChart, sub: `수입 대비 ${annualKPI.totalIncome > 0 ? ((annualKPI.totalInvest/annualKPI.totalIncome)*100).toFixed(1) : 0}%` },
                                 { label: '평균 부채비율', value: annualKPI.avgDebtRatio, format: v => v >= 900 ? 'N/A' : `${v.toFixed(1)}%`, color: annualKPI.avgDebtRatio < 40 ? 'text-emerald-400' : annualKPI.avgDebtRatio < 100 ? 'text-amber-400' : 'text-rose-400', icon: Icons.Building2, sub: '목표 40% 미만' },
@@ -1584,7 +1606,7 @@ import 'firebase/compat/firestore';
                                             <div className="text-[11px] text-slate-500 mb-2">/ 100</div>
                                             {/* 순자산 변화 */}
                                             {netWorthDelta !== null && (
-                                                <div className={`text-[12px] font-bold ${netWorthDelta >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+                                                <div className={`text-[12px] font-bold ${netWorthDelta >= 0 ? 'text-rose-400' : 'text-[#4e8ff8]'}`}>
                                                     {netWorthDelta >= 0 ? '↑' : '↓'} <KRW value={Math.abs(Math.round(netWorthDelta))} />
                                                 </div>
                                             )}
@@ -1607,7 +1629,7 @@ import 'firebase/compat/firestore';
                                             )}
                                         </>
                                     ) : (
-                                        <div className="text-[12px] text-slate-600 mt-2 font-medium">No data</div>
+                                        <div className="text-[12px] text-slate-600 mt-2 font-medium">데이터 없음</div>
                                     )}
                                 </button>
                             );
@@ -1667,7 +1689,7 @@ import 'firebase/compat/firestore';
                                                             <span className="text-[11px] font-bold text-slate-500 bg-white/5 border border-white/10 rounded px-1 flex-shrink-0">×{item.count}</span>
                                                         )}
                                                     </div>
-                                                    <span className="text-sm font-bold text-slate-200 font-grotesk ml-2 flex-shrink-0">{formatCurrency(amt)}</span>
+                                                    <span className="text-sm font-bold text-slate-200 font-grotesk ml-2 flex-shrink-0"><span className="privacy-amount">{formatCurrency(amt)}</span></span>
                                                 </div>
                                                 <div className="w-full bg-white/5 rounded-full h-1 overflow-hidden">
                                                     <div className={`h-full rounded-full ${color}`} style={{ width: `${Math.min(100, pct)}%` }} />
@@ -1684,7 +1706,7 @@ import 'firebase/compat/firestore';
                                                 <div className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-400"><Icons.TrendingUp className="w-4 h-4" /></div>
                                                 <div>
                                                     <h4 className="text-sm font-bold text-slate-200 uppercase tracking-wider">수입 내역</h4>
-                                                    <p className="text-[12px] text-slate-500">Total {formatCurrency(totalIncome)}</p>
+                                                    <p className="text-[12px] text-slate-500">Total <span className="privacy-amount">{formatCurrency(totalIncome)}</span></p>
                                                 </div>
                                             </div>
                                             {incomeItems.length > 0 ? renderItems(incomeItems, totalIncome, 'bg-emerald-500') : <p className="text-sm text-slate-600">데이터 없음</p>}
@@ -1694,7 +1716,7 @@ import 'firebase/compat/firestore';
                                                 <div className="p-1.5 rounded-lg bg-rose-500/10 text-rose-400"><Icons.TrendingDown className="w-4 h-4" /></div>
                                                 <div>
                                                     <h4 className="text-sm font-bold text-slate-200 uppercase tracking-wider">지출 내역</h4>
-                                                    <p className="text-[12px] text-slate-500">Total {formatCurrency(totalExpense)}</p>
+                                                    <p className="text-[12px] text-slate-500">Total <span className="privacy-amount">{formatCurrency(totalExpense)}</span></p>
                                                 </div>
                                             </div>
                                             {expenseItems.length > 0 ? renderItems(expenseItems, totalExpense, 'bg-rose-500') : <p className="text-sm text-slate-600">데이터 없음</p>}
@@ -1704,7 +1726,7 @@ import 'firebase/compat/firestore';
                                                 <div className="p-1.5 rounded-lg bg-indigo-500/10 text-indigo-400"><Icons.CandlestickChart className="w-4 h-4" /></div>
                                                 <div>
                                                     <h4 className="text-sm font-bold text-slate-200 uppercase tracking-wider">투자 내역</h4>
-                                                    <p className="text-[12px] text-slate-500">Total {formatCurrency(totalInvest)}</p>
+                                                    <p className="text-[12px] text-slate-500">Total <span className="privacy-amount">{formatCurrency(totalInvest)}</span></p>
                                                 </div>
                                             </div>
                                             {investItems.length > 0 ? renderItems(investItems, totalInvest, 'bg-indigo-500') : <p className="text-sm text-slate-600">데이터 없음</p>}
@@ -1872,8 +1894,8 @@ import 'firebase/compat/firestore';
             
             let trendColor = 'text-slate-400', trendBg = 'bg-white/5', TrendIcon = Icons.TrendingUp;
             if (activeRate !== undefined && activeRate !== null && !isNaN(activeRate) && value !== 0) {
-                if (activeRate > 0) { trendColor = 'text-emerald-400'; trendBg = 'bg-emerald-500/10'; TrendIcon = Icons.TrendingUp; } 
-                else if (activeRate < 0) { trendColor = 'text-blue-400'; trendBg = 'bg-blue-500/10'; TrendIcon = Icons.TrendingDown; }
+                if (activeRate > 0) { trendColor = 'text-rose-400'; trendBg = 'bg-rose-500/10'; TrendIcon = Icons.TrendingUp; } 
+                else if (activeRate < 0) { trendColor = 'text-[#4e8ff8]'; trendBg = 'bg-[#3182f6]/10'; TrendIcon = Icons.TrendingDown; }
             }
             let valueColor = 'text-white';
             if (title.toLowerCase().includes('profit') || title.toLowerCase().includes('return') || title.toLowerCase().includes('gain')) { 
@@ -1911,7 +1933,7 @@ import 'firebase/compat/firestore';
                                         <div className="absolute left-0 top-full mt-2 w-48 bg-slate-955/95 backdrop-blur-md text-white text-[12px] rounded-lg p-3 opacity-0 group-hover/tip:opacity-100 pointer-events-none transition-opacity z-50 shadow-2xl border border-white/10">
                                             {breakdown ? (
                                                 <div className="space-y-1.5">
-                                                    <div className="font-bold text-[#3182f6] border-b border-white/10 pb-1 mb-1 font-grotesk">{title} COMPOSITION</div>
+                                                    <div className="font-bold text-[#3182f6] border-b border-white/10 pb-1 mb-1 font-grotesk">{title} 구성</div>
                                                     {breakdown.map((item, idx) => (
                                                         <div key={idx} className="flex justify-between items-center">
                                                             <span className="text-slate-400">{item.label}</span>
@@ -1977,7 +1999,7 @@ import 'firebase/compat/firestore';
                                 <span className="block text-[13px] sm:text-sm font-semibold text-slate-500 tracking-wider font-grotesk truncate">
                                     {isCompareYoY ? '전년 대비' : '직전 대비'}
                                 </span>
-                                <span className={`text-base sm:text-lg font-bold mt-0.5 font-grotesk block truncate ${diffVal !== null ? (diffPositive ? 'text-emerald-400' : 'text-blue-400') : 'text-slate-500'}`}>
+                                <span className={`text-base sm:text-lg font-bold mt-0.5 font-grotesk block truncate ${diffVal !== null ? (diffPositive ? 'text-rose-400' : 'text-[#4e8ff8]') : 'text-slate-500'}`}>
                                     {diffVal !== null ? <>{diffPositive ? '▲ ' : '▼ '}<KRW value={diffVal} signed /></> : '—'}
                                 </span>
                             </div>
@@ -1994,10 +2016,10 @@ import 'firebase/compat/firestore';
                      <span className="text-[12px] font-bold text-slate-400 uppercase tracking-widest font-grotesk">{year} ANNUAL PERFORMANCE</span>
                  </div>
                 <div className="flex flex-col gap-1 text-sm">
-                    <div className="flex justify-between items-center"><span className="text-[12px] font-bold text-slate-500 font-grotesk">Realized Profit</span><span className={`font-mono font-bold ${profit >= 0 ? 'text-rose-400' : 'text-blue-400'}`}>{formatCurrency(profit)}</span></div>
-                    <div className="flex justify-between items-center"><span className="text-[12px] font-bold text-slate-500 font-grotesk">Dividends</span><span className="font-mono font-bold text-emerald-400">{formatCurrency(dividend)}</span></div>
+                    <div className="flex justify-between items-center"><span className="text-[12px] font-bold text-slate-500 font-grotesk">실현 손익</span><span className={`font-mono font-bold ${profit >= 0 ? 'text-rose-400' : 'text-blue-400'}`}><span className="privacy-amount">{formatCurrency(profit)}</span></span></div>
+                    <div className="flex justify-between items-center"><span className="text-[12px] font-bold text-slate-500 font-grotesk">배당금</span><span className="font-mono font-bold text-emerald-400"><span className="privacy-amount">{formatCurrency(dividend)}</span></span></div>
                     <div className="w-full h-px bg-white/5 my-1"></div>
-                    <div className="flex justify-between items-center"><span className="text-[12px] font-bold text-indigo-400 font-grotesk">Total</span><span className={`font-mono font-black ${profit + dividend >= 0 ? 'text-rose-400' : 'text-blue-400'}`}>{formatCurrency(profit + dividend)}</span></div>
+                    <div className="flex justify-between items-center"><span className="text-[12px] font-bold text-indigo-400 font-grotesk">합계</span><span className={`font-mono font-black ${profit + dividend >= 0 ? 'text-rose-400' : 'text-blue-400'}`}><span className="privacy-amount">{formatCurrency(profit + dividend)}</span></span></div>
                 </div>
             </GlassCard>
         );
@@ -2057,7 +2079,7 @@ import 'firebase/compat/firestore';
             const handleBlur = () => { if (text !== memo) onUpdate(text); };
             const content = (
                 <div className="flex flex-col h-full">
-                    {!isWrapped && <div className="flex items-center gap-2 mb-3 text-slate-400 font-bold text-base"><Icons.Edit2 className="w-4 h-4"/> Console Memo</div>}
+                    {!isWrapped && <div className="flex items-center gap-2 mb-3 text-slate-400 font-bold text-base"><Icons.Edit2 className="w-4 h-4"/> 메모</div>}
                     <textarea 
                         className="flex-1 w-full bg-black/35 border border-white/10 rounded-xl p-3 text-base focus:ring-2 focus:ring-cyan-500/20 focus:border-cyan-400/50 outline-none resize-none transition-all custom-scrollbar placeholder:text-slate-600 text-slate-200" 
                         placeholder="Write down notes here..." 
@@ -2137,7 +2159,7 @@ import 'firebase/compat/firestore';
                     {/* 수입 합계 헤더 (컴팩트) */}
                     <div className="flex items-center justify-between pb-1.5 mb-1.5 border-b border-white/5 px-0.5">
                         <span className="text-[11px] font-bold text-slate-400">연간 수입 ({stats.dataMonthCount}개월)</span>
-                        <span className="text-sm font-extrabold text-emerald-400 font-grotesk">{formatCurrency(stats.income)}</span>
+                        <span className="text-sm font-extrabold text-emerald-400 font-grotesk"><span className="privacy-amount">{formatCurrency(stats.income)}</span></span>
                     </div>
                     {/* 배분 항목 4개 — 슬림형 */}
                     <div className="flex flex-col gap-1.5">
@@ -2166,7 +2188,7 @@ import 'firebase/compat/firestore';
                                     </div>
                                     <div className="flex items-center gap-1.5">
                                         <span className={`text-[11px] font-bold font-grotesk ${item.achieved ? 'text-emerald-400' : 'text-slate-300'}`}>
-                                            {formatCurrency(item.actualAmt)}
+                                            <span className="privacy-amount">{formatCurrency(item.actualAmt)}</span>
                                         </span>
                                         <span className={`text-[9px] font-bold px-1 py-0.2 rounded ${item.achieved ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' : (item.isLimit ? 'bg-rose-500/10 text-rose-400 border border-rose-500/20' : 'bg-white/5 text-slate-400 border border-white/10')}`}>
                                             {item.achieved ? '✓ 달성' : (item.isLimit ? '초과' : `${item.progress.toFixed(0)}%`)}
@@ -2249,21 +2271,21 @@ import 'firebase/compat/firestore';
                         <div className="space-y-3">
                             <div className="flex justify-between items-end">
                                 <div>
-                                    <span className="text-sm font-bold text-slate-500 uppercase tracking-widest font-grotesk">Loan Repayment Status</span>
-                                    <h3 className={`text-2xl font-black mt-1 font-grotesk ${loanStats.actual >= loanStats.required ? 'text-emerald-400' : 'text-slate-300'}`}>{formatCurrency(loanStats.actual)}</h3>
+                                    <span className="text-sm font-bold text-slate-500 uppercase tracking-widest font-grotesk">대출 상환 현황</span>
+                                    <h3 className={`text-2xl font-black mt-1 font-grotesk ${loanStats.actual >= loanStats.required ? 'text-emerald-400' : 'text-slate-300'}`}><span className="privacy-amount">{formatCurrency(loanStats.actual)}</span></h3>
                                 </div>
                                 <div className="flex items-center gap-2">
                                     <span className={`text-[12px] font-bold px-2.5 py-1 rounded-full ${loanStats.actual >= loanStats.required ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' : 'bg-white/5 text-slate-400 border border-white/10'}`}>
                                         {loanStats.actual >= loanStats.required ? 'Achieved' : 'In Progress'}
                                     </span>
-                                    <button onClick={() => { const val = prompt("Loan Repayment Target Ratio (%)", loanGoal); if (val) onGoalChange('loan', Number(val)); }} className="p-1.5 text-slate-400 hover:text-cyan-400 transition-colors bg-white/5 border border-white/10 rounded-lg hover:bg-cyan-500/10"><Icons.Settings className="w-4 h-4"/></button>
+                                    <button onClick={() => { const val = prompt("대출 상환 목표 비율 (%)", loanGoal); if (val) onGoalChange('loan', Number(val)); }} className="p-1.5 text-slate-400 hover:text-cyan-400 transition-colors bg-white/5 border border-white/10 rounded-lg hover:bg-cyan-500/10"><Icons.Settings className="w-4 h-4"/></button>
                                 </div>
                             </div>
                             <div className="w-full bg-white/5 rounded-full h-3 overflow-hidden">
                                 <div className={`h-full transition-all duration-1000 ${loanStats.actual >= loanStats.required ? 'bg-emerald-500' : 'bg-indigo-500'}`} style={{ width: `${loanProgress}%` }}></div>
                             </div>
                             <div className="flex justify-between text-[12px] font-bold">
-                                <span className="text-slate-500">Repayment Target {loanGoal}% of Bonus ({formatCurrency(loanStats.required)})</span>
+                                <span className="text-slate-500">상여금의 {loanGoal}% 상환 목표 (<span className="privacy-amount">{formatCurrency(loanStats.required)}</span>)</span>
                                 <span className="text-slate-400">{loanProgress.toFixed(1)}%</span>
                             </div>
                         </div>
@@ -2272,21 +2294,21 @@ import 'firebase/compat/firestore';
                         <div className="space-y-3">
                             <div className="flex justify-between items-end">
                                 <div>
-                                    <span className="text-sm font-bold text-slate-500 uppercase tracking-widest font-grotesk">Cumulative Investment Status</span>
-                                    <h3 className={`text-2xl font-black mt-1 font-grotesk ${investStats.actual >= investStats.target ? 'text-emerald-400' : 'text-slate-300'}`}>{formatCurrency(investStats.actual)}</h3>
+                                    <span className="text-sm font-bold text-slate-500 uppercase tracking-widest font-grotesk">누적 투자 현황</span>
+                                    <h3 className={`text-2xl font-black mt-1 font-grotesk ${investStats.actual >= investStats.target ? 'text-emerald-400' : 'text-slate-300'}`}><span className="privacy-amount">{formatCurrency(investStats.actual)}</span></h3>
                                 </div>
                                 <div className="flex items-center gap-2">
                                     <span className={`text-[12px] font-bold px-2.5 py-1 rounded-full ${investStats.actual >= investStats.target ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' : 'bg-white/5 text-slate-400 border border-white/10'}`}>
                                         {investStats.actual >= investStats.target ? 'Achieved' : 'In Progress'}
                                     </span>
-                                    <button onClick={() => { const val = prompt("Investment Target Ratio (%)", investGoal); if (val) onGoalChange('invest', Number(val)); }} className="p-1.5 text-slate-400 hover:text-cyan-400 transition-colors bg-white/5 border border-white/10 rounded-lg hover:bg-cyan-500/10"><Icons.Settings className="w-4 h-4"/></button>
+                                    <button onClick={() => { const val = prompt("투자 목표 비율 (%)", investGoal); if (val) onGoalChange('invest', Number(val)); }} className="p-1.5 text-slate-400 hover:text-cyan-400 transition-colors bg-white/5 border border-white/10 rounded-lg hover:bg-cyan-500/10"><Icons.Settings className="w-4 h-4"/></button>
                                 </div>
                             </div>
                             <div className="w-full bg-white/5 rounded-full h-3 overflow-hidden">
                                 <div className={`h-full transition-all duration-1000 ${investStats.actual >= investStats.target ? 'bg-emerald-500' : 'bg-indigo-500'}`} style={{ width: `${investProgress}%` }}></div>
                             </div>
                             <div className="flex justify-between text-[12px] font-bold">
-                                <span className="text-slate-500">Investment Target {investGoal}% of Income ({formatCurrency(investStats.target)})</span>
+                                <span className="text-slate-500">수입의 {investGoal}% 투자 목표 (<span className="privacy-amount">{formatCurrency(investStats.target)}</span>)</span>
                                 <span className="text-slate-400">{investProgress.toFixed(1)}%</span>
                             </div>
                         </div>
@@ -2303,7 +2325,7 @@ import 'firebase/compat/firestore';
                 <GlassCard className="p-5 h-full flex flex-col justify-center relative">
                     <div className="flex items-center justify-between mb-4"><div className="flex items-center gap-2"><div className={`p-2 rounded-lg ${isSuccess ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' : 'bg-[#0f1026] text-cyan-400 border border-cyan-500/20'}`}><Icons.Flag className="w-5 h-5" /></div><div><h4 className="text-base font-bold text-slate-200">Net Worth Target (FIRE)</h4></div></div><button onClick={() => { const newGoal = prompt("Enter target net worth (KRW):", targetAmount); if (newGoal !== null && !isNaN(newGoal)) onGoalChange(Number(newGoal)); }} className="text-slate-400 hover:text-cyan-400"><Icons.Settings className="w-4 h-4" /></button></div>
                     <div className="w-full bg-white/5 rounded-full h-2.5 mb-4 overflow-hidden"><div className={`h-2.5 rounded-full transition-all duration-1000 ${isSuccess ? 'bg-emerald-500' : 'bg-cyan-500'}`} style={{ width: `${progress}%` }}></div></div>
-                    <div className="flex justify-between items-center text-sm mt-auto"><div className="flex flex-col"><span className="text-[12px] font-bold text-slate-500 uppercase tracking-wider mb-1">Progress</span><span className="font-bold text-slate-300 font-grotesk">{progress.toFixed(1)}%</span></div><div className="flex flex-col items-end"><span className="text-[12px] font-bold text-slate-500 uppercase tracking-wider mb-1">Target</span><span className="font-bold text-cyan-400 font-grotesk">{formatCurrency(targetAmount)}</span></div></div>
+                    <div className="flex justify-between items-center text-sm mt-auto"><div className="flex flex-col"><span className="text-[12px] font-bold text-slate-500 uppercase tracking-wider mb-1">Progress</span><span className="font-bold text-slate-300 font-grotesk">{progress.toFixed(1)}%</span></div><div className="flex flex-col items-end"><span className="text-[12px] font-bold text-slate-500 uppercase tracking-wider mb-1">Target</span><span className="font-bold text-cyan-400 font-grotesk"><span className="privacy-amount">{formatCurrency(targetAmount)}</span></span></div></div>
                 </GlassCard>
             );
         };
@@ -2369,8 +2391,8 @@ import 'firebase/compat/firestore';
             const momDiff = totalAssets - (prevMonthAssets || totalAssets);
             
             let trendColor = 'text-slate-400', trendBg = 'bg-white/5', TrendIcon = Icons.TrendingUp;
-            if (activeRate > 0) { trendColor = 'text-emerald-400'; trendBg = 'bg-emerald-500/10'; TrendIcon = Icons.TrendingUp; } 
-            else if (activeRate < 0) { trendColor = 'text-blue-400'; trendBg = 'bg-blue-500/10'; TrendIcon = Icons.TrendingDown; }
+            if (activeRate > 0) { trendColor = 'text-rose-400'; trendBg = 'bg-rose-500/10'; TrendIcon = Icons.TrendingUp; } 
+            else if (activeRate < 0) { trendColor = 'text-[#4e8ff8]'; trendBg = 'bg-[#3182f6]/10'; TrendIcon = Icons.TrendingDown; }
 
             return (
                 <div className="relative overflow-hidden bg-[#3182f6]/5 backdrop-blur-md border border-[#3182f6]/20 rounded-xl p-6 flex flex-col justify-between w-full h-full shadow-lg shadow-[#3182f6]/5 transition-all duration-300 hover:border-[#3182f6]/40 group">
@@ -2405,7 +2427,7 @@ import 'firebase/compat/firestore';
                                 <KRW value={totalAssets} suffix="원" />
                             </span>
                             {!isCompareYoY && momDiff !== 0 && (
-                                <span className={`text-base font-bold font-grotesk ${momDiff >= 0 ? 'text-emerald-400' : 'text-blue-400'}`}>
+                                <span className={`text-base font-bold font-grotesk ${momDiff >= 0 ? 'text-rose-400' : 'text-[#4e8ff8]'}`}>
                                     {momDiff >= 0 ? '▲ ' : '▼ '}<KRW value={momDiff} signed />
                                 </span>
                             )}
@@ -2451,7 +2473,7 @@ import 'firebase/compat/firestore';
                 return <span className="text-slate-500"><span className="text-slate-400 mr-1.5">{label}</span>비교 데이터 없음</span>;
             }
             const rate = base ? (diff / Math.abs(base)) * 100 : null;
-            const color = diff > 0 ? 'text-emerald-400' : diff < 0 ? 'text-blue-400' : 'text-slate-400';
+            const color = diff > 0 ? 'text-rose-400' : diff < 0 ? 'text-[#4e8ff8]' : 'text-slate-400';
             return (
                 <span className="whitespace-nowrap">
                     <span className="text-slate-400 mr-1.5">{label}</span>
@@ -2539,9 +2561,9 @@ import 'firebase/compat/firestore';
                                     <div key={d.key} className="grid grid-cols-[84px_minmax(0,1fr)_76px] items-center gap-2 text-[13px]">
                                         <span className="text-slate-400 truncate">{d.label}</span>
                                         <div className="h-2.5 rounded-sm bg-white/5 overflow-hidden">
-                                            <div className={`h-full rounded-sm ${d.value > 0 ? 'bg-emerald-400/80' : 'bg-blue-400/80'}`} style={{ width: `${(Math.abs(d.value) / maxAbs) * 100}%` }} />
+                                            <div className={`h-full rounded-sm ${d.value > 0 ? 'bg-rose-400/80' : 'bg-[#3182f6]/80'}`} style={{ width: `${(Math.abs(d.value) / maxAbs) * 100}%` }} />
                                         </div>
-                                        <span className={`text-right font-bold font-grotesk ${d.value > 0 ? 'text-emerald-400' : d.value < 0 ? 'text-blue-400' : 'text-slate-500'}`}>
+                                        <span className={`text-right font-bold font-grotesk ${d.value > 0 ? 'text-rose-400' : d.value < 0 ? 'text-[#4e8ff8]' : 'text-slate-500'}`}>
                                             {d.value === 0 ? '0' : <KRW value={d.value} signed />}
                                         </span>
                                     </div>
@@ -2549,7 +2571,7 @@ import 'firebase/compat/firestore';
                             </div>
                             <div className="border-t border-white/10 mt-4 pt-3 flex justify-between text-sm">
                                 <span className="text-slate-400">순자산 변화</span>
-                                <span className={`font-extrabold font-grotesk ${total > 0 ? 'text-emerald-400' : total < 0 ? 'text-blue-400' : 'text-slate-400'}`}>
+                                <span className={`font-extrabold font-grotesk ${total > 0 ? 'text-rose-400' : total < 0 ? 'text-[#4e8ff8]' : 'text-slate-400'}`}>
                                     {total === 0 ? '0' : <KRW value={total} signed />}
                                 </span>
                             </div>
@@ -2789,11 +2811,11 @@ import 'firebase/compat/firestore';
             }, [salaryItemTotals]);
             
             const getSalaryLevel = (total) => {
-                if (total > 2000000000) return { label: 'Generational Wealth Owner', color: 'text-amber-400', emoji: '🏰' };
-                if (total > 1000000000) return { label: 'Rising Capitalist', color: 'text-emerald-400', emoji: '🏙️' };
-                if (total > 500000000) return { label: 'Professional Earner', color: 'text-cyan-400', emoji: '☕' };
-                if (total > 100000000) return { label: 'Diligent Ant', color: 'text-blue-400', emoji: '🐜' };
-                return { label: 'Passion-Filled Rookie', color: 'text-slate-500', emoji: '🥚' };
+                if (total > 2000000000) return { label: '대대손손 자산가', color: 'text-amber-400', emoji: '🏰' };
+                if (total > 1000000000) return { label: '떠오르는 자본가', color: 'text-emerald-400', emoji: '🏙️' };
+                if (total > 500000000) return { label: '프로 직장인', color: 'text-cyan-400', emoji: '☕' };
+                if (total > 100000000) return { label: '성실한 개미', color: 'text-blue-400', emoji: '🐜' };
+                return { label: '열정 가득 루키', color: 'text-slate-500', emoji: '🥚' };
             };
             
             const salaryMainLevel = useMemo(() => {
@@ -2923,7 +2945,8 @@ import 'firebase/compat/firestore';
             recentMonths.forEach(month => {
                 const loans = (safeData[month]?.loans || []).filter(l => !isItemHidden(l, 'loans', safeData.meta));
                 loans.forEach(l => {
-                    if (l.name) allLoanNamesSet.add(l.name);
+                    // 전세(LEASE)는 갚아야 할 빚 추이가 아니므로 대출 추이 차트에서 제외
+                    if (l.name && normalizeCategory(l.category, 'loans') !== 'LEASE') allLoanNamesSet.add(l.name);
                 });
             });
             const allLoanNames = Array.from(allLoanNamesSet);
@@ -2944,7 +2967,7 @@ import 'firebase/compat/firestore';
                 const dataPoint = { name: month };
                 allLoanNames.forEach(name => dataPoint[name] = 0);
                 loans.forEach(l => {
-                    if (l.name) {
+                    if (l.name && dataPoint[l.name] !== undefined) {
                         dataPoint[l.name] += evaluateFormula(l.amount) || 0;
                     }
                 });
@@ -3112,12 +3135,13 @@ import 'firebase/compat/firestore';
                                             </defs>
                                             <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(255, 255, 255, 0.05)" />
                                             <XAxis dataKey="name" fontSize={10} stroke="#64748b" tickMargin={10} axisLine={false} tickLine={false} />
-                                            <YAxis yAxisId="left" fontSize={10} width={45} stroke="#64748b" tickFormatter={(val) => val >= 1000000000 ? `${(val/1000000000).toFixed(1)}B` : val >= 1000000 ? `${(val/1000000).toFixed(0)}M` : val} axisLine={false} tickLine={false} />
-                                            <YAxis yAxisId="right" orientation="right" fontSize={10} width={30} stroke="#64748b" unit="%" domain={[0, 400]} axisLine={false} tickLine={false} />
-                                            <RechartsTooltip formatter={(val, name) => name === '부채비율' ? `${val}%` : formatCurrency(val)} contentStyle={{ background: '#ffffff', border: '1px solid #e5e8eb', borderRadius: '12px', boxShadow: 'none', color: '#191f28' }} />
+                                            <YAxis yAxisId="left" fontSize={10} width={50} stroke="#64748b" tickFormatter={formatAxisKRW} axisLine={false} tickLine={false} />
+                                            <YAxis yAxisId="right" orientation="right" fontSize={10} width={36} stroke="#64748b" unit="%" domain={[0, (max) => Math.max(40, Math.ceil((max || 0) / 20) * 20)]} tickCount={5} allowDecimals={false} axisLine={false} tickLine={false} />
+                                            <RechartsTooltip formatter={(val, name) => String(name).startsWith('부채비율') ? `${val}%` : formatCurrency(val)} contentStyle={{ background: '#ffffff', border: '1px solid #e5e8eb', borderRadius: '12px', boxShadow: 'none', color: '#191f28' }} />
                                             <Area yAxisId="left" type="monotone" dataKey="assets" name="총 자산" stroke="#3182f6" strokeWidth={2} fill="url(#colorTotal)" />
                                             <Line yAxisId="left" type="monotone" dataKey="netWorth" name="순자산" stroke="#10b981" strokeWidth={2.5} dot={false} />
-                                            <Line yAxisId="right" type="monotone" dataKey="debtRatio" name="부채비율" stroke="#e42939" strokeWidth={1.5} strokeDasharray="4 4" dot={false} />
+                                            <Line yAxisId="right" type="monotone" dataKey="debtRatio" name="부채비율 (우축, %)" stroke="#e42939" strokeWidth={1.5} strokeDasharray="4 4" dot={false} />
+                                            <Legend iconType="circle" wrapperStyle={{ fontSize: '11px', paddingTop: '6px' }} />
                                         </ComposedChart>
                                     </ResponsiveContainer>
                                 </div>
@@ -3137,10 +3161,10 @@ import 'firebase/compat/firestore';
                                         <LineChart data={assetGrowthData}>
                                             <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(255, 255, 255, 0.05)" />
                                             <XAxis dataKey="name" fontSize={10} stroke="#64748b" tickMargin={5} axisLine={false} tickLine={false} />
-                                            <YAxis fontSize={10} width={40} stroke="#64748b" tickFormatter={(val) => val >= 1000000000 ? `${(val/1000000000).toFixed(1)}B` : val >= 1000000 ? `${(val/1000000).toFixed(0)}M` : val} axisLine={false} tickLine={false} />
+                                            <YAxis fontSize={10} width={50} stroke="#64748b" tickFormatter={formatAxisKRW} axisLine={false} tickLine={false} />
                                             <RechartsTooltip formatter={(val) => formatCurrency(val)} contentStyle={{ background: '#ffffff', border: '1px solid #e5e8eb', borderRadius: '8px', padding: '6px 10px', boxShadow: 'none', color: '#191f28' }} itemStyle={{ fontSize: '11px', padding: 0 }} labelStyle={{ fontSize: '11px', marginBottom: '2px' }} />
                                             <Legend iconType="circle" wrapperStyle={{ fontSize: '10px', paddingTop: '10px' }} />
-                                            {Object.keys(ASSET_CATEGORIES).map((key) => (
+                                            {Object.keys(ASSET_CATEGORIES).filter(key => assetGrowthData.some(d => (d[ASSET_CATEGORIES[key].label] || 0) !== 0)).map((key) => (
                                                 <Line key={key} type="monotone" dataKey={ASSET_CATEGORIES[key].label} stroke={ASSET_CATEGORIES[key].color} strokeWidth={2} dot={{r:0}} activeDot={{r:4}} />
                                             ))}
                                         </LineChart>
@@ -3156,7 +3180,7 @@ import 'firebase/compat/firestore';
                                         <BarChart data={cashFlowData} barGap={2} barCategoryGap="20%">
                                             <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(255, 255, 255, 0.05)" />
                                             <XAxis dataKey="name" fontSize={10} stroke="#64748b" axisLine={false} tickLine={false} />
-                                            <YAxis fontSize={10} width={40} stroke="#64748b" tickFormatter={(val) => val >= 1000000 ? `${(val/1000000).toFixed(1)}M` : val >= 1000 ? `${(val/1000).toFixed(0)}k` : val} axisLine={false} tickLine={false} />
+                                            <YAxis fontSize={10} width={50} stroke="#64748b" tickFormatter={formatAxisKRW} axisLine={false} tickLine={false} />
                                             <RechartsTooltip cursor={{fill: 'rgba(255, 255, 255, 0.05)'}} formatter={(val) => formatCurrency(val)} contentStyle={{ background: 'rgba(15, 16, 32, 0.95)', border: '1px solid rgba(255, 255, 255, 0.1)', borderRadius: '12px', padding: '8px 12px', boxShadow: '0 8px 32px rgba(0,0,0,0.4)', color: '#f8fafc' }} itemStyle={{ fontSize: '11px', padding: 0 }} labelStyle={{ fontSize: '11px', marginBottom: '4px', color: '#94a3b8', fontWeight: 600 }} />
                                             <Legend wrapperStyle={{fontSize:'10px'}} />
                                             <Bar dataKey="income" name="수입" fill="#38bdf8" radius={[3,3,0,0]} barSize={7} />
@@ -3313,7 +3337,7 @@ import 'firebase/compat/firestore';
                                         <LineChart data={loanTrendData}>
                                             <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(255, 255, 255, 0.05)" />
                                             <XAxis dataKey="name" fontSize={10} stroke="#64748b" axisLine={false} tickLine={false} />
-                                            <YAxis fontSize={10} width={45} stroke="#64748b" tickFormatter={(val) => val >= 1000000000 ? `${(val/1000000000).toFixed(1)}B` : val >= 1000000 ? `${(val/1000000).toFixed(0)}M` : val} axisLine={false} tickLine={false} />
+                                            <YAxis fontSize={10} width={50} stroke="#64748b" tickFormatter={formatAxisKRW} axisLine={false} tickLine={false} />
                                             <RechartsTooltip cursor={{stroke: '#e5e8eb'}} formatter={(val) => formatCurrency(val)} contentStyle={{ background: '#ffffff', border: '1px solid #e5e8eb', borderRadius: '8px', padding: '6px 10px', boxShadow: 'none', color: '#191f28' }} itemStyle={{ fontSize: '11px', padding: 0 }} labelStyle={{ fontSize: '11px', marginBottom: '2px' }} />
                                             <Legend wrapperStyle={{fontSize:'10px', paddingTop:'10px'}} iconType="circle" />
                                             {allLoanNames.map(name => (
@@ -3373,7 +3397,7 @@ import 'firebase/compat/firestore';
                                                 <LineChart data={salaryChartData}>
                                                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(255, 255, 255, 0.05)" />
                                                     <XAxis dataKey="year" fontSize={11} stroke="#64748b" axisLine={false} tickLine={false} />
-                                                    <YAxis fontSize={11} width={45} stroke="#64748b" tickFormatter={(val) => val >= 1000000 ? `${(val/1000000).toFixed(0)}M` : `${(val/1000).toFixed(0)}k`} axisLine={false} tickLine={false} />
+                                                    <YAxis fontSize={11} width={50} stroke="#64748b" tickFormatter={formatAxisKRW} axisLine={false} tickLine={false} />
                                                     <RechartsTooltip formatter={(val) => formatCurrency(val)} contentStyle={{ background: '#ffffff', border: '1px solid #e5e8eb', borderRadius: '12px', boxShadow: 'none', color: '#191f28' }} />
                                                     <Legend iconType="circle" wrapperStyle={{ fontSize: '11px' }} />
                                                     <Line type="monotone" dataKey="Yungki" name="Yungki" stroke="#3182f6" strokeWidth={3} dot={{r: 3, strokeWidth: 1.5, fill: '#ffffff'}} activeDot={{r: 6, strokeWidth: 0}} />
@@ -3388,7 +3412,7 @@ import 'firebase/compat/firestore';
                         );
                     case 'memo':
                         return (
-                            <CollapsibleCard title="Console Memo" icon={Icons.Edit2} className="h-full min-h-[192px]">
+                            <CollapsibleCard title="메모" icon={Icons.Edit2} className="h-full min-h-[192px]">
                                 <MemoCard memo={safeData.meta?.dashboardMemo} onUpdate={(val) => { const n = JSON.parse(JSON.stringify(safeData)); if(!n.meta) n.meta={}; n.meta.dashboardMemo=val; onUpdate(n); }} isWrapped />
                             </CollapsibleCard>
                         );
@@ -3415,7 +3439,7 @@ import 'firebase/compat/firestore';
                                     onDrop={(e) => handleDrop(e, index)}
                                     onDragEnd={handleDragEnd}
                                     style={{ 
-                                        animationDelay: `${index * 45}ms` 
+                                        animationDelay: `${Math.min(index, 6) * 30}ms` 
                                     }}
                                     className={`${colSpanClass} transition-all duration-300 relative group animate-slide-up-fade ${
                                         isBeingDragged ? 'opacity-40' : ''
@@ -3507,6 +3531,9 @@ import 'firebase/compat/firestore';
                 return { nodes: nodeNames.map(name => ({name})), links };
             }, [data, viewMode, selectedYear, selectedMonth, months]);
 
+            // 내부 노드 이름은 영문(색상 판별용) 유지, 화면 표시만 한글
+            const SANKEY_NODE_LABELS = { 'Total Income': '총 수입', 'Total Expenses': '총 지출', 'Total Savings': '총 저축', 'Total Investment': '총 투자', 'Unclassified': '미분류' };
+
             const CustomNode = ({ x, y, width, height, index, payload }) => {
                 const name = payload.name;
                 const isHub = name === "Total Income";
@@ -3530,7 +3557,7 @@ import 'firebase/compat/firestore';
                             fill="#94a3b8" 
                             fontWeight={isMidLvl || isHub ? "800" : "600"}
                         >
-                            {name}
+                            {SANKEY_NODE_LABELS[name] || name}
                         </text>
                     </Layer>
                 );
@@ -3542,13 +3569,14 @@ import 'firebase/compat/firestore';
                     const data = p.payload;
                     const isNode = data.source === undefined;
                     const value = p.value || data.value || 0;
-                    const name = isNode ? data.name : `${data.source?.name || data.source} → ${data.target?.name || data.target}`;
+                    const nodeLabel = (n) => SANKEY_NODE_LABELS[n] || n;
+                    const name = isNode ? nodeLabel(data.name) : `${nodeLabel(data.source?.name || data.source)} → ${nodeLabel(data.target?.name || data.target)}`;
                     return (
                         <div className="bg-[#0f1026]/95 backdrop-blur-md p-3 rounded-xl shadow-lg border border-cyan-500/30 text-[13px] z-[1000] min-w-[140px]">
                             <p className="font-bold text-cyan-400 mb-1 uppercase tracking-wider">{isNode ? 'Category' : 'Cash Flow Path'}</p>
                             <p className="font-black text-white mb-2">{name}</p>
                             <div className="flex items-baseline gap-1">
-                                <span className="text-cyan-400 font-black text-base tracking-tighter">{formatCurrency(value)}</span>
+                                <span className="text-cyan-400 font-black text-base tracking-tighter"><span className="privacy-amount">{formatCurrency(value)}</span></span>
                             </div>
                         </div>
                     );
@@ -4272,7 +4300,7 @@ import 'firebase/compat/firestore';
                                     <BarChart data={results.yearlyData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
                                         <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(255, 255, 255, 0.05)" />
                                         <XAxis dataKey="name" fontSize={10} stroke="#94a3b8" axisLine={false} tickLine={false} />
-                                        <YAxis fontSize={10} stroke="#94a3b8" axisLine={false} tickLine={false} tickFormatter={(val) => val >= 1000000 ? `${(val/1000000).toFixed(1)}M` : val >= 1000 ? `${(val/1000).toFixed(0)}k` : val} />
+                                        <YAxis fontSize={10} stroke="#94a3b8" axisLine={false} tickLine={false} tickFormatter={formatAxisKRW} />
                                         <RechartsTooltip 
                                             cursor={{fill: 'rgba(255, 255, 255, 0.02)'}}
                                             formatter={(v) => formatCurrency(v)}
@@ -4327,7 +4355,7 @@ import 'firebase/compat/firestore';
                             <LineChart data={graphData}>
                                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(255, 255, 255, 0.05)" />
                                 <XAxis dataKey="name" fontSize={10} stroke="#94a3b8" tickMargin={10} axisLine={false} tickLine={false} />
-                                <YAxis fontSize={10} width={60} stroke="#94a3b8" tickFormatter={(val) => val >= 1000000 ? `${(val/1000000).toFixed(1)}M` : val >= 1000 ? `${(val/1000).toFixed(0)}k` : val} axisLine={false} tickLine={false} />
+                                <YAxis fontSize={10} width={60} stroke="#94a3b8" tickFormatter={formatAxisKRW} axisLine={false} tickLine={false} />
                                 <RechartsTooltip 
                                     formatter={(val, name) => [formatCurrency(val), name]} 
                                     contentStyle={{ background: '#ffffff', border: '1px solid #e5e8eb', borderRadius: '12px', color: '#191f28' }}
@@ -4450,6 +4478,16 @@ import 'firebase/compat/firestore';
             const [lastUpdated, setLastUpdated] = useState(Date.now());
             const [isSyncing, setIsSyncing] = useState(false);
             const [showSyncModal, setShowSyncModal] = useState(false);
+            // 금액 숨기기: 화면을 다른 사람에게 보여줄 때 금액을 흐리게 처리 (기기별로 localStorage에 저장)
+            const [privacyMode, setPrivacyMode] = useState(() => { try { return localStorage.getItem('privacyMode') === '1'; } catch (e) { return false; } });
+            PRIVACY_STATE.on = privacyMode;
+            const togglePrivacy = useCallback(() => {
+                setPrivacyMode(prev => {
+                    const next = !prev;
+                    try { localStorage.setItem('privacyMode', next ? '1' : '0'); } catch (e) {}
+                    return next;
+                });
+            }, []);
             const darkMode = true;
             useEffect(() => {
                 document.documentElement.classList.add('dark');
@@ -4616,12 +4654,21 @@ import 'firebase/compat/firestore';
 
             return (
                 <ErrorBoundary>
-                    <div className="h-screen font-sans overflow-hidden flex flex-col transition-all duration-300 quantum-bg relative toss-app">
-                        {/* Background Animated Blobs */}
-                        <div className="blob blob-blue"></div>
-                        <div className="blob blob-purple"></div>
-                        <div className="blob blob-pink"></div>
+                    <div className={`h-screen font-sans overflow-hidden flex flex-col transition-all duration-300 quantum-bg relative toss-app ${privacyMode ? 'privacy-on' : ''}`}>
 
+                        {/* 모바일 하단 탭 바 */}
+                        <nav className="md:hidden fixed bottom-0 inset-x-0 z-50 grid grid-cols-4 border-t border-white/10 bg-[#0b0d17]/95 backdrop-blur" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
+                            {TABS.map(tab => (
+                                <button key={tab.id} onClick={() => setActiveTab(tab.id)} aria-current={activeTab === tab.id ? 'page' : undefined} className={`flex flex-col items-center justify-center gap-1 py-2 text-[11px] font-bold transition-colors ${activeTab === tab.id ? 'text-[#3182f6]' : 'text-slate-500 active:text-slate-300'}`}>
+                                    <tab.icon className="w-5 h-5"/>
+                                    {tab.label}
+                                </button>
+                            ))}
+                            <a href={`https://docs.google.com/spreadsheets/d/${googleSpreadsheetId}/edit`} target="_blank" rel="noopener noreferrer" className="flex flex-col items-center justify-center gap-1 py-2 text-[11px] font-bold text-slate-500 active:text-slate-300">
+                                <Icons.ExternalLink className="w-5 h-5"/>
+                                구글 시트
+                            </a>
+                        </nav>
                         <SyncModal isOpen={showSyncModal} onClose={() => setShowSyncModal(false)} currentId={syncId} onSyncIdChange={setSyncId} />
                         <div className="sticky top-0 z-50 backdrop-blur-xl border-b shrink-0 transition-all duration-300 bg-black/30 border-white/5">
                             <div className="flex items-center h-16 max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-10 relative z-10">
@@ -4655,6 +4702,9 @@ import 'firebase/compat/firestore';
                                     </nav>
                                 </div>
                                 <div className="flex items-center gap-2 sm:gap-3 shrink-0 ml-2 sm:ml-4">
+                                    <button onClick={togglePrivacy} aria-pressed={privacyMode} title={privacyMode ? '금액 보이기' : '금액 숨기기'} className={`p-1.5 rounded-lg border transition-colors ${privacyMode ? 'text-[#3182f6] border-[#3182f6]/40 bg-[#3182f6]/10' : 'text-slate-400 border-white/5 hover:text-white hover:bg-white/5'}`}>
+                                        {privacyMode ? <Icons.EyeOff className="w-4 h-4"/> : <Icons.Eye className="w-4 h-4"/>}
+                                    </button>
                                     {/* Mobile: icon-only sync button */}
                                     <button onClick={() => setShowSyncModal(true)} className="sm:hidden text-[#3182f6] p-1.5 rounded-full bg-[#3182f6]/10 border border-[#3182f6]/30 flex items-center" title="Sync">
                                         <div className={`w-1.5 h-1.5 rounded-full ${isSyncing ? 'bg-fuchsia-500 animate-pulse' : 'bg-[#3182f6]'}`} />
@@ -4682,25 +4732,16 @@ import 'firebase/compat/firestore';
                                     </button>
                                 </div>
                             </div>
-                            {/* Mobile tab bar with month selector for dashboard */}
-                            <div className="md:hidden overflow-x-auto no-scrollbar px-3 py-2 border-t flex items-center gap-2 relative z-10 border-white/5 bg-[#0f1026]/40 backdrop-blur-xl">
-                                {TABS.map(tab => (
-                                    <button key={tab.id} onClick={() => setActiveTab(tab.id)} className={`flex-shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-bold transition-all ${activeTab === tab.id ? 'bg-[#3182f6]/10 border border-[#3182f6]/30 text-[#3182f6]' : 'text-slate-400 bg-white/5'}`}>
-                                        {tab.label}
-                                    </button>
-                                ))}
-                                <a href={`https://docs.google.com/spreadsheets/d/${googleSpreadsheetId}/edit`} target="_blank" rel="noopener noreferrer" className="flex-shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-bold transition-all text-slate-400 bg-white/5 hover:bg-white/10 hover:text-white">
-                                    구글 시트 <Icons.ExternalLink className="w-3 h-3 text-slate-500"/>
-                                </a>
-                                {/* Month selector: only shown on mobile when dashboard is active */}
-                                {activeTab === 'dashboard' && (
-                                    <div className="flex-shrink-0 ml-auto flex items-center gap-1 px-2 py-1 rounded-full border border-white/10 bg-white/5">
-                                        <button onClick={() => handleDashboardMonthChange(-1)} className="p-0.5 rounded-full transition-colors text-slate-400 active:bg-white/10"><Icons.ChevronLeft className="w-3.5 h-3.5"/></button>
-                                        <span className="text-sm font-extrabold min-w-[60px] text-center text-[#3182f6] font-grotesk">{dashboardViewDate}</span>
-                                        <button onClick={() => handleDashboardMonthChange(1)} className="p-0.5 rounded-full transition-colors text-slate-400 active:bg-white/10"><Icons.ChevronRight className="w-3.5 h-3.5"/></button>
+                            {/* 모바일: 상단에는 월 선택만 (탭은 하단 고정 바) */}
+                            {activeTab === 'dashboard' && (
+                                <div className="sm:hidden px-3 py-2 border-t flex items-center justify-center relative z-10 border-white/5">
+                                    <div className="flex items-center gap-1 px-2 py-1 rounded-full border border-white/10 bg-white/5">
+                                        <button onClick={() => handleDashboardMonthChange(-1)} aria-label="이전 달" className="p-1 rounded-full transition-colors text-slate-400 active:bg-white/10"><Icons.ChevronLeft className="w-4 h-4"/></button>
+                                        <span className="text-sm font-extrabold min-w-[72px] text-center text-[#3182f6] font-grotesk">{dashboardViewDate}</span>
+                                        <button onClick={() => handleDashboardMonthChange(1)} aria-label="다음 달" className="p-1 rounded-full transition-colors text-slate-400 active:bg-white/10"><Icons.ChevronRight className="w-4 h-4"/></button>
                                     </div>
-                                )}
-                            </div>
+                                </div>
+                            )}
                         </div>
                         <div className="flex-1 flex overflow-hidden relative z-10">
                             {/* Left Side Console Menu for desktop viewports */}
@@ -4749,7 +4790,7 @@ import 'firebase/compat/firestore';
 
                             {/* Main workspace */}
                             <main className="flex-1 overflow-auto p-4 lg:p-8 custom-scrollbar">
-                                <div className="max-w-[1600px] mx-auto space-y-6 pb-20">
+                                <div className="max-w-[1600px] mx-auto space-y-6 pb-28 md:pb-20">
                                     {activeTab === 'dashboard' && <Dashboard key={lastUpdated} data={financialData} onUpdate={updateFinancialData} darkMode={darkMode} viewDate={dashboardViewDate} setViewDate={setDashboardViewDate} />}
                                     {activeTab === 'reports' && <ReportsView data={financialData} />}
                                     {activeTab === 'datasource' && (
