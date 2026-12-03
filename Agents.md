@@ -80,7 +80,8 @@ index.html  (단일 파일 SPA)
   dashboardMemo: '',
   goals: { loan: 30, invest: 30, netWorth: 1000000000 },
   dashboardLayout: {},
-  allocationTargets: {}
+  allocationTargets: {},        // 수입 배분 목표 (자산배분 전략 카드)
+  assetAllocationTargets: {}    // 자산군별 목표 비중 % (SAVINGS, INVESTMENT ...)
 }
 ```
 
@@ -93,6 +94,7 @@ index.html  (단일 파일 SPA)
 | `Dashboard` | 메인 대시보드. 월 선택, 스코어카드, 자산 흐름 차트. |
 | `NetWorthHeroCard` | 순자산 히어로 카드. 전월·전년 변화 동시 표시 + 최근 13개월 스파크라인. |
 | `NetWorthDriversCard` | 이번 달 순자산 변화 요인(자산군별 증감 + 부채 상환/증가). |
+| `AssetAllocationCard` | 자산군별 현재 비중 vs 목표 비중(`meta.assetAllocationTargets`, 카테고리 키별 %). 5%p 이상 이탈 시 강조. |
 | `KRW` | 요약 화면용 금액 표시 컴포넌트. 억·만 표기, 마우스 오버 시 정확한 금액. |
 | `CompactScoreCard` | 총 자산·순자산·부채·투자 카드. **YoY ↔ MoM 비교 토글** 지원. |
 | `CombinedAssetTelemetry` | 총 보유자산 대형 카드. YoY/MoM 토글 + 절대 금액 차이 표시. |
@@ -211,6 +213,7 @@ our-vault/
 | 2026-08-13 | 자산 흐름 차트 기간 줌 (1Y/3Y/5Y/ALL) 추가 |
 | 2026-08-13 | **버그 수정**: YoY 계산에 `getPreviousMonth`(전월) 사용하던 문제를 전년 동월로 수정 |
 | 2026-12-01 | **투자(Portfolio) 탭 제거**: `InvestmentPortfolio` 및 관련 컴포넌트, `Portfolio_Raw` 시트 연동, 환율 API 호출 삭제 |
+| 2026-12-03 | **대시보드 배치·카드 정리**: 카드 폭을 2칸/4칸으로 통일 + `grid-flow-row-dense`로 빈칸 제거, '카드 배치 기본값으로' 버튼. 도넛 3개를 막대형(자산 배분 목표 대비, 연간 적립 비율, 대출 현황)으로 교체. 재무건전성 레이더 → 지표 막대. 사이드바 가짜 상태·명언·중복 점수 제거. 연간 적립 비율이 수식 금액을 0으로 계산하던 버그 수정 |
 | 2026-12-03 | **대시보드 UI 개선**: 억·만 금액 표기(`KRW`), 순자산 히어로 카드, 이번 달 변화 요인 카드 추가. 상단 카드 기본 순서 변경 |
 | 2026-12-03 | **부동산 탭 제거**: 좌측 메뉴 `부동산`, `RealEstateSheet`, `safeData.realEstate` 배열 합산 로직 삭제 (`REAL_ESTATE` 자산 카테고리는 유지) |
 | 2026-12-01 | **프로젝트 정리**: 레거시 HTML 백업, 마이그레이션 패치, 실험 파일, scratch/, .idx/, .vscode/, floorplan.html, .DS_Store 삭제 |

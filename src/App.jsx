@@ -2309,30 +2309,52 @@ import 'firebase/compat/firestore';
         };
 
         const YearlyRatioCard = ({ year, data, isWrapped }) => {
-            const [activeItem, setActiveIndex] = useState(null);
             const stats = useMemo(() => {
                 let totalIncome = 0, totalExpense = 0, totalSaving = 0, totalInvest = 0;
-                const months = Object.keys(data).filter(k => k.startsWith(year));
+                const months = Object.keys(data).filter(k => isMonthKey(k) && k.startsWith(year));
+                const sumCat = (budget, cat) => budget.filter(b => normalizeCategory(b.category, 'budget') === cat && !isItemHidden(b, 'budget', data.meta)).reduce((a, b) => a + (evaluateFormula(b.amount) || 0), 0);
                 months.forEach(m => {
                     const budget = data[m]?.budget || [];
-                    totalIncome += budget.filter(b => normalizeCategory(b.category, 'budget') === 'INCOME' && !isItemHidden(b, 'budget', data.meta)).reduce((a,b) => a + (Number(b.amount) || 0), 0);
-                    totalExpense += budget.filter(b => normalizeCategory(b.category, 'budget') === 'EXPENSE' && !isItemHidden(b, 'budget', data.meta)).reduce((a,b) => a + (Number(b.amount) || 0), 0);
-                    totalSaving += budget.filter(b => normalizeCategory(b.category, 'budget') === 'SAVING' && !isItemHidden(b, 'budget', data.meta)).reduce((a,b) => a + (Number(b.amount) || 0), 0);
-                    totalInvest += budget.filter(b => normalizeCategory(b.category, 'budget') === 'INVEST' && !isItemHidden(b, 'budget', data.meta)).reduce((a,b) => a + (Number(b.amount) || 0), 0);
+                    totalIncome += sumCat(budget, 'INCOME');
+                    totalExpense += sumCat(budget, 'EXPENSE');
+                    totalSaving += sumCat(budget, 'SAVING');
+                    totalInvest += sumCat(budget, 'INVEST');
                 });
-                return { totalIncome, totalExpense, totalSaving, totalInvest };
+                return { totalIncome, totalExpense, totalSaving, totalInvest, monthCount: months.length };
             }, [year, data]);
-            const getPercent = (val) => stats.totalIncome > 0 ? (val / stats.totalIncome) * 100 : 0;
-            const items = [ { label: 'Expenses', value: stats.totalExpense, color: '#fb7185', percent: getPercent(stats.totalExpense) }, { label: 'Savings', value: stats.totalSaving, color: '#34d399', percent: getPercent(stats.totalSaving) }, { label: 'Investment', value: stats.totalInvest, color: '#818cf8', percent: getPercent(stats.totalInvest) } ];
+            const rest = stats.totalIncome - stats.totalExpense - stats.totalSaving - stats.totalInvest;
+            const items = [
+                { label: '지출', value: stats.totalExpense, color: '#fb7185' },
+                { label: '저축', value: stats.totalSaving, color: '#34d399' },
+                { label: '투자', value: stats.totalInvest, color: '#818cf8' },
+                ...(rest > 0 ? [{ label: '남은 돈', value: rest, color: '#475569' }] : []),
+            ];
+            const base = Math.max(stats.totalIncome, items.reduce((s, i) => s + i.value, 0)) || 1;
+            const pct = (v) => stats.totalIncome > 0 ? (v / stats.totalIncome) * 100 : 0;
             const content = (
-                <div className="flex-1 flex items-center gap-2 min-h-0 w-full h-full p-2">
-                    <div className="w-2/5 h-full relative"><ResponsiveContainer width="100%" height="100%"><PieChart><Pie data={items} cx="50%" cy="50%" innerRadius="60%" outerRadius="90%" paddingAngle={2} dataKey="value" cornerRadius={3} onMouseEnter={(_, index) => setActiveIndex(index)} onMouseLeave={() => setActiveIndex(null)} activeIndex={activeItem === null ? -1 : activeItem} activeShape={renderActiveShape}>{items.map((entry, index) => (<Cell key={`cell-${index}`} fill={entry.color} stroke="none" />))}</Pie></PieChart></ResponsiveContainer></div>
-                    <div className="w-3/5 h-full flex flex-col justify-center pr-1 overflow-y-auto custom-scrollbar"><div className="space-y-1">{items.map((entry, index) => (<div key={index} className={`flex justify-between items-center text-[12px] p-1 rounded transition-colors ${activeItem === index ? 'bg-white/5' : ''}`} onMouseEnter={() => setActiveIndex(index)} onMouseLeave={() => setActiveIndex(null)}><div className="flex items-center gap-1.5 overflow-hidden"><div className="w-2 h-2 rounded-full flex-shrink-0" style={{ backgroundColor: entry.color }}></div><span className="font-bold text-slate-400 truncate" title={entry.label}>{entry.label}</span></div><div className="flex items-center gap-2 flex-shrink-0"><span className="font-bold text-slate-300 font-grotesk">{formatCurrency(entry.value)}</span><span className="text-slate-500 font-mono w-10 text-right font-grotesk">{entry.percent.toFixed(1)}%</span></div></div>))}</div></div>
+                <div className="flex flex-col h-full gap-3 w-full">
+                    <div className="flex justify-between items-baseline text-[13px]">
+                        <span className="text-slate-400">{year}년 수입 <span className="text-slate-500">({stats.monthCount}개월)</span></span>
+                        <KRW value={stats.totalIncome} className="font-extrabold text-sky-400" />
+                    </div>
+                    <div className="flex h-2.5 rounded overflow-hidden bg-white/5">
+                        {items.map((it, i) => <div key={i} style={{ width: `${(it.value / base) * 100}%`, backgroundColor: it.color }} title={`${it.label} ${pct(it.value).toFixed(1)}%`} />)}
+                    </div>
+                    <div className="space-y-2">
+                        {items.map((it, i) => (
+                            <div key={i} className="grid grid-cols-[minmax(0,1fr)_auto_52px] items-center gap-3 text-[13px]">
+                                <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-sm" style={{ backgroundColor: it.color }} /><span className="text-slate-300 font-semibold">{it.label}</span></span>
+                                <KRW value={it.value} className="text-slate-200 font-bold text-right" />
+                                <span className="text-right text-slate-400 font-grotesk tabular-nums">{pct(it.value).toFixed(1)}%</span>
+                            </div>
+                        ))}
+                    </div>
+                    {rest < 0 && <p className="text-[11px] text-amber-400 mt-auto">지출·저축·투자 합계가 수입보다 <KRW value={-rest} /> 많아요.</p>}
                 </div>
             );
             return isWrapped ? content : (
                 <GlassCard className="w-full p-5 h-full flex flex-col">
-                    <div className="flex items-center justify-between mb-2"><div className="flex items-center gap-2"><div className="p-2 rounded-lg bg-indigo-500/10 text-indigo-400 border border-indigo-500/20"><Icons.PieChart className="w-5 h-5" /></div><div><h4 className="text-base font-bold text-slate-200">{year} Cumulative Ratio</h4><p className="text-[12px] text-slate-500 font-medium">Annual Total</p></div></div></div>
+                    <div className="flex items-center justify-between mb-2"><div className="flex items-center gap-2"><div className="p-2 rounded-lg bg-indigo-500/10 text-indigo-400 border border-indigo-500/20"><Icons.PieChart className="w-5 h-5" /></div><div><h4 className="text-base font-bold text-slate-200">{year} 연간 적립 비율</h4><p className="text-[12px] text-slate-500 font-medium">수입 대비</p></div></div></div>
                     {content}
                 </GlassCard>
             );
@@ -2537,6 +2559,90 @@ import 'firebase/compat/firestore';
             );
         };
 
+        // 자산 배분: 현재 비중 vs 목표 비중(meta.assetAllocationTargets, 카테고리 키별 %)
+        const AssetAllocationCard = ({ items, total, targets, onTargetChange }) => {
+            const [editing, setEditing] = useState(null);
+            const [editValue, setEditValue] = useState('');
+            const hasTargets = Object.keys(targets).length > 0;
+            const targetSum = Object.values(targets).reduce((s, v) => s + (Number(v) || 0), 0);
+            const commit = (key) => {
+                const raw = editValue.trim();
+                if (raw === '') onTargetChange(key, null);
+                else { const v = parseFloat(raw); if (!isNaN(v) && v >= 0 && v <= 100) onTargetChange(key, v); }
+                setEditing(null);
+            };
+            return (
+                <div className="flex flex-col h-full gap-3">
+                    <div className="flex h-2.5 rounded overflow-hidden bg-white/5">
+                        {items.filter(it => it.value > 0).map(it => (
+                            <div key={it.key} style={{ width: `${(it.value / total) * 100}%`, backgroundColor: it.color }} title={`${it.label} ${((it.value / total) * 100).toFixed(1)}%`} />
+                        ))}
+                    </div>
+                    <div className="grid grid-cols-[minmax(0,1fr)_auto_44px_64px] items-center gap-x-3 gap-y-2 text-[13px]">
+                        <span className="text-[11px] text-slate-500">자산군</span>
+                        <span className="text-[11px] text-slate-500 text-right">금액</span>
+                        <span className="text-[11px] text-slate-500 text-right">현재</span>
+                        <span className="text-[11px] text-slate-500 text-right">목표</span>
+                        {items.map(it => {
+                            const cur = total > 0 ? (it.value / total) * 100 : 0;
+                            const target = targets[it.key];
+                            const diff = target !== undefined ? cur - target : null;
+                            const off = diff !== null && Math.abs(diff) >= 5;
+                            return (
+                                <React.Fragment key={it.key}>
+                                    <span className="flex items-center gap-1.5 min-w-0">
+                                        <span className="w-2 h-2 rounded-sm shrink-0" style={{ backgroundColor: it.color }} />
+                                        <span className="text-slate-300 font-semibold truncate">{it.label}</span>
+                                    </span>
+                                    <KRW value={it.value} className="text-slate-200 font-bold text-right" />
+                                    <span className="text-right font-bold font-grotesk text-slate-200 tabular-nums">{cur.toFixed(0)}%</span>
+                                    <span className="text-right">
+                                        {editing === it.key ? (
+                                            <input autoFocus type="number" min="0" max="100" step="1" value={editValue}
+                                                onChange={e => setEditValue(e.target.value)}
+                                                onBlur={() => commit(it.key)}
+                                                onKeyDown={e => { if (e.key === 'Enter') commit(it.key); if (e.key === 'Escape') setEditing(null); }}
+                                                className="w-12 text-right text-[12px] font-bold bg-black/50 border border-[#3182f6]/50 rounded px-1 py-0.5 text-white outline-none" />
+                                        ) : (
+                                            <button onClick={() => { setEditing(it.key); setEditValue(target !== undefined ? String(target) : ''); }}
+                                                title="클릭해서 목표 비중 입력 (비우면 삭제)"
+                                                className={`text-[12px] font-bold font-grotesk px-1.5 py-0.5 rounded border tabular-nums transition-colors ${off ? 'border-amber-500/40 text-amber-400 bg-amber-500/10' : 'border-white/10 text-slate-400 hover:text-white hover:border-white/30'}`}>
+                                                {target !== undefined ? `${target}%` : '설정'}
+                                                {off && <span className="ml-1">{diff > 0 ? '▲' : '▼'}{Math.abs(diff).toFixed(0)}</span>}
+                                            </button>
+                                        )}
+                                    </span>
+                                </React.Fragment>
+                            );
+                        })}
+                    </div>
+                    <p className="text-[11px] text-slate-500 mt-auto">
+                        {!hasTargets ? '목표 칸을 눌러 자산군별 목표 비중을 정하면, 5%p 이상 벗어날 때 표시해 드려요.'
+                            : targetSum !== 100 ? <span className="text-amber-400">목표 합계가 {targetSum}%예요. 100%로 맞춰 주세요.</span>
+                            : '목표에서 5%p 이상 벗어난 자산군은 노란색으로 표시돼요.'}
+                    </p>
+                </div>
+            );
+        };
+
+        // 가로 막대 목록 (대출 현황 등)
+        const BarList = ({ rows, muted = false }) => {
+            const max = Math.max(1, ...rows.map(r => r.value));
+            return (
+                <div className="space-y-2">
+                    {rows.map((r, i) => (
+                        <div key={i} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1 text-[13px]">
+                            <span className={`truncate font-semibold ${muted ? 'text-slate-500' : 'text-slate-300'}`} title={r.name}>{r.name}</span>
+                            <KRW value={r.value} className={`text-right font-bold ${muted ? 'text-slate-500' : 'text-slate-200'}`} />
+                            <div className="col-span-2 h-1.5 rounded-full bg-white/5 overflow-hidden">
+                                <div className="h-full rounded-full" style={{ width: `${(r.value / max) * 100}%`, backgroundColor: muted ? '#475569' : r.color }} />
+                            </div>
+                        </div>
+                    ))}
+                </div>
+            );
+        };
+
                 const Dashboard = ({ data = {}, onUpdate, viewDate: viewDateProp, setViewDate: setViewDateProp }) => {
             const safeData = data || {};
             // --- Card Drag & Drop Layout Order ---
@@ -2611,16 +2717,15 @@ import 'firebase/compat/firestore';
                 setDraggedIndex(null);
             };
 
+            // 카드 폭은 2칸/4칸 두 종류만 사용합니다(6열 그리드). 4칸 카드 4개 + 2칸 카드 10개 = 36칸이라
+            // grid-flow-row-dense와 함께 쓰면 저장된 순서가 어떻든 빈칸 없이 6줄로 채워집니다.
             const getCardColSpan = (cardId) => {
                 switch (cardId) {
-                    case 'asset_flow':
                     case 'net_worth':
-                        return 'col-span-1 lg:col-span-4';
                     case 'telemetry':
-                    case 'invest_profit':
+                    case 'asset_flow':
                     case 'lifetime_earnings':
-                    case 'memo':
-                        return 'col-span-1 lg:col-span-3';
+                        return 'col-span-1 lg:col-span-4';
                     default:
                         return 'col-span-1 lg:col-span-2';
                 }
@@ -2797,8 +2902,20 @@ import 'firebase/compat/firestore';
             const portfolioData = Object.keys(ASSET_CATEGORIES).map(catKey => {
                 const categoryItems = (currentData.assets || []).filter(a => normalizeCategory(a.category, 'assets') === catKey && !isItemHidden(a, 'assets', safeData.meta));
                 let val = categoryItems.reduce((a,b)=>a+(evaluateFormula(b.value) || 0), 0);
-                return { name: ASSET_CATEGORIES[catKey].label, value: val, color: ASSET_CATEGORIES[catKey].color };
+                return { key: catKey, name: ASSET_CATEGORIES[catKey].label, label: DRIVER_LABELS[catKey] || ASSET_CATEGORIES[catKey].label, value: val, color: ASSET_CATEGORIES[catKey].color };
             }).filter(i => i.value > 0);
+            const assetTargets = safeData.meta?.assetAllocationTargets || {};
+            const allocationItems = Object.keys(ASSET_CATEGORIES)
+                .map(k => portfolioData.find(p => p.key === k) || { key: k, label: DRIVER_LABELS[k] || ASSET_CATEGORIES[k].label, value: 0, color: ASSET_CATEGORIES[k].color })
+                .filter(it => it.value > 0 || assetTargets[it.key] !== undefined);
+            const updateAssetTarget = (key, value) => {
+                const nextData = JSON.parse(JSON.stringify(safeData));
+                if (!nextData.meta) nextData.meta = {};
+                const t = { ...(nextData.meta.assetAllocationTargets || {}) };
+                if (value === null) delete t[key]; else t[key] = value;
+                nextData.meta.assetAllocationTargets = t;
+                onUpdate(nextData);
+            };
 
             const currentLoans = (currentData.loans || []).filter(l => !isItemHidden(l, 'loans', safeData.meta));
 
@@ -2817,7 +2934,8 @@ import 'firebase/compat/firestore';
             const loanPieData = currentLoans.map((l, i) => ({
                 name: l.name || 'Unknown',
                 value: evaluateFormula(l.amount) || 0,
-                color: loanColorMap[l.name] || loanColors[i % loanColors.length]
+                color: loanColorMap[l.name] || loanColors[i % loanColors.length],
+                isLease: normalizeCategory(l.category, 'loans') === 'LEASE'
             })).filter(l => l.value > 0).sort((a,b) => b.value - a.value);
 
             const loanTrendData = recentMonths.map(month => {
@@ -3052,37 +3170,8 @@ import 'firebase/compat/firestore';
                         );
                     case 'portfolio':
                         return (
-                            <CollapsibleCard title="자산 포트폴리오" icon={Icons.PieChart} className="h-full min-h-[256px]" headerExtra={<span className="text-[12px] text-slate-500 font-bold font-grotesk">{viewDate} 현황</span>}>
-                                <div className="flex-1 flex items-center gap-2 min-h-0">
-                                    <div className="w-2/5 h-full relative">
-                                        <ResponsiveContainer width="100%" height="100%">
-                                            <PieChart>
-                                                <Pie data={portfolioData} cx="50%" cy="50%" innerRadius="60%" outerRadius="90%" paddingAngle={2} dataKey="value" cornerRadius={3} onMouseEnter={(_, index) => setActiveIndex(index)} onMouseLeave={() => setActiveIndex(null)} activeIndex={activeItem === null ? -1 : activeItem} activeShape={renderActiveShape}>
-                                                    {portfolioData.map((entry, index) => (<Cell key={`cell-${index}`} fill={entry.color} stroke="none" />))}
-                                                </Pie>
-                                            </PieChart>
-                                        </ResponsiveContainer>
-                                        <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-0">
-                                            <span className="text-[11px] font-bold text-slate-500 font-grotesk tracking-widest">TOTAL</span>
-                                        </div>
-                                    </div>
-                                    <div className="w-3/5 h-full flex flex-col justify-center pr-1 overflow-y-auto custom-scrollbar">
-                                        <div className="space-y-1">
-                                            {portfolioData.map((entry, index) => (
-                                                <div key={index} className={`flex justify-between items-center text-[12px] p-1 rounded transition-colors ${activeItem === index ? 'bg-white/5' : ''}`} onMouseEnter={() => setActiveIndex(index)} onMouseLeave={() => setActiveIndex(null)}>
-                                                    <div className="flex items-center gap-1.5 overflow-hidden">
-                                                        <div className="w-2 h-2 rounded-full flex-shrink-0" style={{ backgroundColor: entry.color }}></div>
-                                                        <span className="font-bold text-slate-300 truncate" title={entry.name}>{entry.name}</span>
-                                                    </div>
-                                                    <div className="flex items-center gap-2 flex-shrink-0">
-                                                        <KRW value={entry.value} className="font-bold text-slate-200" />
-                                                        <span className="text-slate-500 font-mono w-8 text-right">{((entry.value/totalAssets)*100).toFixed(0)}%</span>
-                                                    </div>
-                                                </div>
-                                            ))}
-                                        </div>
-                                    </div>
-                                </div>
+                            <CollapsibleCard title="자산 배분" icon={Icons.PieChart} className="h-full min-h-[256px]" headerExtra={<span className="text-[12px] text-slate-500 font-bold font-grotesk">{viewDate} 현황</span>}>
+                                <AssetAllocationCard items={allocationItems} total={totalAssets} targets={assetTargets} onTargetChange={updateAssetTarget} />
                             </CollapsibleCard>
                         );
                     case 'yearly_ratio':
@@ -3146,20 +3235,7 @@ import 'firebase/compat/firestore';
 
                             const totalScore = Math.round(radarData.reduce((s, d) => s + d.curr, 0) / radarData.length);
                             const scoreColor = totalScore >= 70 ? '#10b981' : totalScore >= 40 ? '#f59e0b' : '#e42939';
-                            const scoreLabel = totalScore >= 70 ? 'HEALTHY' : totalScore >= 40 ? 'CAUTION' : 'DANGER';
-
-                            const CustomRadarTooltip = ({ active, payload }) => {
-                                if (!active || !payload || !payload.length) return null;
-                                const d = radarData.find(r => r.axis === payload[0]?.payload?.axis);
-                                return (
-                                    <div style={{ background: 'rgba(15,16,32,0.96)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 10, padding: '8px 12px', fontSize: 12, color: '#e2e8f0' }}>
-                                        <p style={{ fontWeight: 800, color: '#93c5fd', marginBottom: 4 }}>{d?.axis}</p>
-                                        <p>이번 달: <span style={{ color: '#3182f6', fontWeight: 700 }}>{payload.find(p => p.dataKey === 'curr')?.value ?? '—'}점</span></p>
-                                        <p>전 달: <span style={{ color: '#94a3b8', fontWeight: 700 }}>{payload.find(p => p.dataKey === 'prev')?.value ?? '—'}점</span></p>
-                                        <p style={{ color: '#64748b', marginTop: 4, fontSize: 11 }}>{d?.raw} · {d?.tip}</p>
-                                    </div>
-                                );
-                            };
+                            const scoreLabel = totalScore >= 70 ? '양호' : totalScore >= 40 ? '주의' : '위험';
 
                             return (
                                 <CollapsibleCard
@@ -3174,105 +3250,61 @@ import 'firebase/compat/firestore';
                                         </div>
                                     }
                                 >
-                                    <div className="flex items-center gap-3 h-full min-h-0">
-                                        {/* 왼쪽: 대형 레이더 차트 (가로 약 63%) */}
-                                        <div className="w-[63%] h-full min-h-[220px] flex items-center justify-center">
-                                            <ResponsiveContainer width="100%" height="100%">
-                                                <RadarChart data={radarData} outerRadius="78%" cx="50%" cy="50%" margin={{ top: 12, right: 20, bottom: 12, left: 20 }}>
-                                                    <PolarGrid stroke="rgba(255,255,255,0.08)" />
-                                                    <PolarAngleAxis
-                                                        dataKey="axis"
-                                                        tick={({ x, y, payload }) => (
-                                                            <text x={x} y={y} textAnchor="middle" dominantBaseline="central" fill="#94a3b8" fontSize={10} fontWeight={700}>{payload.value}</text>
-                                                        )}
-                                                    />
-                                                    <PolarRadiusAxis angle={90} domain={[0, 100]} tick={false} axisLine={false} />
-                                                    <Radar name="이번 달" dataKey="curr" stroke="#3182f6" fill="#3182f6" fillOpacity={0.22} strokeWidth={2} dot={{ r: 3, fill: '#3182f6', strokeWidth: 0 }} />
-                                                    <Radar name="전 달" dataKey="prev" stroke="#64748b" fill="#64748b" fillOpacity={0.07} strokeWidth={1.5} strokeDasharray="4 3" dot={false} />
-                                                    <RechartsTooltip content={<CustomRadarTooltip />} />
-                                                </RadarChart>
-                                            </ResponsiveContainer>
+                                    <div className="flex flex-col h-full justify-between gap-3">
+                                        <div className="flex items-center justify-end gap-3 text-[11px] text-slate-500">
+                                            <span className="flex items-center gap-1"><span className="w-3 h-1.5 rounded-full bg-[#10b981]" />이번 달</span>
+                                            <span className="flex items-center gap-1"><span className="w-0.5 h-2.5 bg-slate-400" />전 달</span>
                                         </div>
-
-                                        {/* 오른쪽: 심플 바차트 목록 (가로 약 37%, 세로 6행 균등 배치) */}
-                                        <div className="w-[37%] h-full flex flex-col justify-between py-0.5 border-l border-white/5 pl-3">
-                                            {/* 범례 */}
-                                            <div className="flex items-center justify-between mb-1 pb-1 border-b border-white/5">
-                                                <div className="flex items-center gap-2">
-                                                    <div className="flex items-center gap-1"><div className="w-1.5 h-1.5 rounded-full bg-[#3182f6]" /><span className="text-[9px] text-slate-400">이번 달</span></div>
-                                                    <div className="flex items-center gap-1"><div className="w-1.5 h-1.5 rounded-full bg-slate-600" /><span className="text-[9px] text-slate-500">전 달</span></div>
-                                                </div>
-                                                <span className="text-[9px] text-slate-500 font-mono">5개 지표</span>
-                                            </div>
-
-                                            {/* 6개 지표 항목 */}
-                                            {radarData.map((item, i) => {
-                                                const diff = item.curr - item.prev;
-                                                const diffColor = diff > 0 ? '#10b981' : diff < 0 ? '#e42939' : '#64748b';
-                                                const barColor = item.curr >= 70 ? '#10b981' : item.curr >= 40 ? '#f59e0b' : '#e42939';
-                                                return (
-                                                    <div key={i} className="flex flex-col gap-0.5 py-0.5">
-                                                        <div className="flex items-center justify-between">
-                                                            <span className="text-[10px] font-bold text-slate-300">{item.axis}</span>
-                                                            <div className="flex items-center gap-1.5">
-                                                                <span className="text-[9px] text-slate-500 font-grotesk">{item.raw}</span>
-                                                                <span className="text-[11px] font-black font-grotesk" style={{ color: barColor }}>{item.curr}</span>
-                                                                {diff !== 0 && (
-                                                                    <span className="text-[9px] font-bold" style={{ color: diffColor }}>
-                                                                        {diff > 0 ? '↑' : '↓'}{Math.abs(diff)}
-                                                                    </span>
-                                                                )}
-                                                            </div>
+                                        {radarData.map((item, i) => {
+                                            const diff = item.curr - item.prev;
+                                            const barColor = item.curr >= 70 ? '#10b981' : item.curr >= 40 ? '#f59e0b' : '#e42939';
+                                            return (
+                                                <div key={i} className="space-y-1.5">
+                                                    <div className="flex items-baseline justify-between gap-2">
+                                                        <div className="flex items-baseline gap-2 min-w-0">
+                                                            <span className="text-sm font-bold text-slate-200 shrink-0">{item.axis}</span>
+                                                            <span className="text-[12px] text-slate-500 font-grotesk truncate">{item.raw} · {item.tip}</span>
                                                         </div>
-                                                        <div className="w-full bg-white/5 rounded-full h-1 overflow-hidden">
-                                                            <div className="h-full rounded-full transition-all duration-500" style={{ width: `${item.curr}%`, backgroundColor: barColor + 'cc' }} />
+                                                        <div className="flex items-baseline gap-1.5 shrink-0">
+                                                            <span className="text-base font-black font-grotesk tabular-nums" style={{ color: barColor }}>{item.curr}</span>
+                                                            {diff !== 0 && <span className={`text-[11px] font-bold ${diff > 0 ? 'text-emerald-400' : 'text-rose-400'}`}>{diff > 0 ? '↑' : '↓'}{Math.abs(diff)}</span>}
                                                         </div>
                                                     </div>
-                                                );
-                                            })}
-                                        </div>
+                                                    <div className="relative h-1.5 rounded-full bg-white/5">
+                                                        <div className="h-full rounded-full transition-all duration-500" style={{ width: `${item.curr}%`, backgroundColor: barColor }} />
+                                                        <div className="absolute -top-0.5 h-2.5 w-0.5 bg-slate-400/80" style={{ left: `calc(${item.prev}% - 1px)` }} title={`전 달 ${item.prev}점`} />
+                                                    </div>
+                                                </div>
+                                            );
+                                        })}
                                     </div>
                                 </CollapsibleCard>
                             );
                         })();
-                    case 'loan_status':
+                    case 'loan_status': {
+                        const debtRows = loanPieData.filter(l => !l.isLease);
+                        const leaseRows = loanPieData.filter(l => l.isLease);
+                        const debtTotal = debtRows.reduce((s, l) => s + l.value, 0);
                         return (
                             <CollapsibleCard title="대출 현황" icon={Icons.CreditCard} className="h-full min-h-[256px]" headerExtra={<span className="text-[12px] text-slate-500 font-bold font-grotesk">{viewDate} 기준</span>}>
-                                <div className="flex-1 flex items-center gap-2 min-h-0 h-full">
-                                    <div className="w-2/5 h-full relative">
-                                        <ResponsiveContainer width="100%" height="100%">
-                                            <PieChart>
-                                                <Pie data={loanPieData} cx="50%" cy="50%" innerRadius="60%" outerRadius="90%" paddingAngle={2} dataKey="value" cornerRadius={3} onMouseEnter={(_, index) => setActiveIndex(`loan-${index}`)} onMouseLeave={() => setActiveIndex(null)} activeIndex={activeItem !== null && typeof activeItem === 'string' && activeItem.startsWith('loan-') ? parseInt(activeItem.split('-')[1]) : -1} activeShape={renderActiveShape}>
-                                                    {loanPieData.map((entry, index) => (<Cell key={`cell-${index}`} fill={entry.color} stroke="none" />))}
-                                                </Pie>
-                                            </PieChart>
-                                        </ResponsiveContainer>
-                                        <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-0 flex-col">
-                                            <span className="text-[11px] font-bold text-slate-500 font-grotesk tracking-widest">총 부채</span>
+                                <div className="flex flex-col h-full gap-3">
+                                    {debtRows.length === 0 ? <p className="text-sm text-slate-500">갚아야 할 대출이 없어요.</p> : <BarList rows={debtRows} />}
+                                    {debtRows.length > 0 && (
+                                        <div className="flex justify-between text-[13px] border-t border-white/10 pt-2">
+                                            <span className="text-slate-400">부채 합계 <span className="text-slate-500">(전세 제외)</span></span>
+                                            <KRW value={debtTotal} className="font-extrabold text-rose-400" />
                                         </div>
-                                    </div>
-                                    <div className="w-3/5 h-full flex flex-col justify-center pr-1 overflow-y-auto custom-scrollbar">
-                                        <div className="space-y-1">
-                                            {loanPieData.length === 0 && <div className="text-sm text-slate-500 text-center py-4">대출 내역 없음</div>}
-                                            {loanPieData.map((entry, index) => {
-                                                const total = loanPieData.reduce((acc, cur) => acc + cur.value, 0);
-                                                return (
-                                                <div key={index} className={`flex justify-between items-center text-[12px] p-1 rounded transition-colors ${activeItem === `loan-${index}` ? 'bg-white/5' : ''}`} onMouseEnter={() => setActiveIndex(`loan-${index}`)} onMouseLeave={() => setActiveIndex(null)}>
-                                                    <div className="flex items-center gap-1.5 overflow-hidden">
-                                                        <div className="w-2 h-2 rounded-full flex-shrink-0" style={{ backgroundColor: entry.color }}></div>
-                                                        <span className="font-bold text-slate-300 truncate" title={entry.name}>{entry.name}</span>
-                                                    </div>
-                                                    <div className="flex items-center gap-2 flex-shrink-0">
-                                                        <KRW value={entry.value} className="font-bold text-slate-200" />
-                                                        <span className="text-slate-500 font-mono w-8 text-right">{total > 0 ? ((entry.value/total)*100).toFixed(0) : 0}%</span>
-                                                    </div>
-                                                </div>
-                                            )})}
+                                    )}
+                                    {leaseRows.length > 0 && (
+                                        <div className="mt-auto pt-2 border-t border-dashed border-white/10">
+                                            <p className="text-[11px] text-slate-500 mb-2">전세 보증금 · 순자산 계산에서 제외</p>
+                                            <BarList rows={leaseRows} muted />
                                         </div>
-                                    </div>
+                                    )}
                                 </div>
                             </CollapsibleCard>
                         );
+                    }
                     case 'loan_trend':
                         return (
                             <CollapsibleCard title="대출 추이 (12개월)" icon={Icons.TrendingDown} className="h-full min-h-[256px]">
@@ -3366,7 +3398,7 @@ import 'firebase/compat/firestore';
             };
             return (
                 <div className="space-y-6 pb-12 animate-fade-in select-none">
-                    <div className="grid grid-cols-1 lg:grid-cols-6 gap-6 items-stretch">
+                    <div className="grid grid-cols-1 lg:grid-cols-6 lg:grid-flow-row-dense gap-6 items-stretch">
                         {cardOrder.map((cardId, index) => {
                             const cardContent = renderDashboardCard(cardId);
                             if (!cardContent) return null;
@@ -3403,6 +3435,13 @@ import 'firebase/compat/firestore';
                             );
                         })}
                     </div>
+                    {cardOrder.join() !== DEFAULT_CARD_ORDER.join() && (
+                        <div className="flex justify-end">
+                            <button onClick={() => { setCardOrder(DEFAULT_CARD_ORDER); saveLayout(DEFAULT_CARD_ORDER); }} className="text-[12px] text-slate-500 hover:text-slate-300 flex items-center gap-1.5 px-2 py-1 rounded-lg hover:bg-white/5 transition-colors">
+                                <Icons.RefreshCw className="w-3 h-3" /> 카드 배치 기본값으로
+                            </button>
+                        </div>
+                    )}
                 </div>
             );
         };
@@ -4689,154 +4728,6 @@ import 'firebase/compat/firestore';
                                             <span className="font-grotesk whitespace-nowrap">구글 시트 열기</span>
                                         </a>
                                     </div>
-
-                                    <GlassCard className="p-4 border-[#3182f6]/20">
-                                        <div className="flex justify-between items-center mb-2">
-                                            <span className="text-[12px] font-bold text-slate-400 tracking-wide font-grotesk">동기화 상태</span>
-                                            <span className="text-[12px] text-[#3182f6] bg-[#3182f6]/10 px-1.5 py-0.5 rounded">정상</span>
-                                        </div>
-                                        <div className="flex items-center justify-between text-sm font-mono text-slate-300 mb-2">
-                                            <span>클라우드 연결</span>
-                                            <span className="text-[#3182f6]">안정적</span>
-                                        </div>
-                                        <div className="w-full bg-white/5 h-1.5 rounded-full overflow-hidden border border-white/5">
-                                            <div className="bg-gradient-to-r from-[#3182f6] to-indigo-500 h-full w-[85%] rounded-full shadow-[0_0_8px_rgba(49,130,246,0.5)]"></div>
-                                        </div>
-                                    </GlassCard>
-
-                                    {/* ── 이달의 투자 명언 ── */}
-                                    {(() => {
-                                        const QUOTES = [
-                                            { text: "주식 시장은 인내심 없는 사람의 돈을 인내심 있는 사람에게 이전시키는 장치다.", author: "Warren Buffett" },
-                                            { text: "분산투자는 무지에 대한 보호책이다. 자신이 뭘 하는지 아는 사람에겐 거의 의미가 없다.", author: "Warren Buffett" },
-                                            { text: "당신의 위(배)가 당신의 머리보다 강하면 주식을 사지 마라.", author: "Peter Lynch" },
-                                            { text: "최고의 투자는 자기 자신에 대한 투자다.", author: "Warren Buffett" },
-                                            { text: "리스크는 자신이 무엇을 하는지 모를 때 생긴다.", author: "Warren Buffett" },
-                                            { text: "시장을 예측하려는 것은 날씨를 통제하려는 것과 같다.", author: "John Bogle" },
-                                            { text: "좋은 회사를 적정 가격에 사는 것이, 평범한 회사를 싼 가격에 사는 것보다 훨씬 낫다.", author: "Warren Buffett" },
-                                            { text: "투자에서 가장 중요한 자질은 지능이 아니라 인내심이다.", author: "Benjamin Graham" },
-                                            { text: "10년 보유할 생각이 없다면 10분도 보유하지 마라.", author: "Warren Buffett" },
-                                            { text: "복리는 세계 8번째 불가사의다. 이해하는 자는 벌고, 이해 못 하는 자는 낸다.", author: "Einstein" },
-                                            { text: "월급의 10%는 저축하라. 습관이 부를 만든다.", author: "George Clason" },
-                                            { text: "부자가 되는 가장 빠른 길은 천천히 가는 것이다.", author: "Charlie Munger" },
-                                        ];
-                                        // 월 기준으로 고정 (같은 달엔 같은 명언)
-                                        const monthIdx = new Date().getMonth();
-                                        const q = QUOTES[monthIdx % QUOTES.length];
-                                        return (
-                                            <GlassCard className="p-4 border-fuchsia-500/15">
-                                                <div className="flex items-center gap-1.5 mb-3">
-                                                    <span className="text-lg">💬</span>
-                                                    <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider font-grotesk">이달의 명언</span>
-                                                </div>
-                                                <p className="text-[12px] text-slate-300 leading-relaxed mb-2 italic">"{q.text}"</p>
-                                                <p className="text-[11px] text-fuchsia-400 font-bold text-right">— {q.author}</p>
-                                            </GlassCard>
-                                        );
-                                    })()}
-
-                                    {/* ── 월 재무 건강 점수판 ── */}
-                                    {(() => {
-                                        const meta = financialData?.meta || {};
-                                        const allMonths = Object.keys(financialData).filter(isMonthKey).sort();
-                                        if (allMonths.length === 0) return null;
-                                        const viewKey = dashboardViewDate || allMonths[allMonths.length - 1];
-                                        const prevKey = getPreviousMonth(viewKey);
-
-                                        const calcScore = (mk, prevMk) => {
-                                            const md = financialData[mk];
-                                            if (!md) return null;
-                                            const prevMd = financialData[prevMk];
-                                            const assets   = (md.assets  || []).filter(a => !isItemHidden(a, 'assets', meta)).reduce((s, a) => s + (evaluateFormula(a.value) || 0), 0);
-                                            const loans    = (md.loans   || []).filter(l => normalizeCategory(l.category, 'loans') !== 'LEASE' && !isItemHidden(l, 'loans', meta)).reduce((s, l) => s + (evaluateFormula(l.amount) || 0), 0);
-                                            const income   = (md.budget  || []).filter(b => normalizeCategory(b.category, 'budget') === 'INCOME'  && !isItemHidden(b, 'budget', meta)).reduce((s, b) => s + (evaluateFormula(b.amount) || 0), 0);
-                                            const expense  = (md.budget  || []).filter(b => normalizeCategory(b.category, 'budget') === 'EXPENSE' && !isItemHidden(b, 'budget', meta)).reduce((s, b) => s + (evaluateFormula(b.amount) || 0), 0);
-                                            const invest   = (md.budget  || []).filter(b => normalizeCategory(b.category, 'budget') === 'INVEST'  && !isItemHidden(b, 'budget', meta)).reduce((s, b) => s + (evaluateFormula(b.amount) || 0), 0);
-                                            const liquid   = (md.assets  || []).filter(a => normalizeCategory(a.category, 'assets') === 'SAVINGS' && !isItemHidden(a, 'assets', meta)).reduce((s, a) => s + (evaluateFormula(a.value) || 0), 0);
-                                            const stockPnl = (md.stockProfit || []).filter(i => i.category === 'STOCK_PROFIT' && !isItemHidden(i, 'stockProfit', meta)).reduce((s, i) => s + (evaluateFormula(i.profit) || 0), 0);
-                                            const dividend = (md.stockProfit || []).filter(i => i.category === 'DIVIDEND' && !isItemHidden(i, 'stockProfit', meta)).reduce((s, i) => s + (evaluateFormula(i.dividend) || 0), 0);
-                                            const hasData = (md.assets || []).length > 0 && (md.budget || []).length > 0;
-                                            if (!hasData || income === 0) return null;
-                                            const netWorth     = assets - loans;
-                                            const savingsRate  = ((income - expense) / income) * 100;
-                                            const investRate   = (invest / income) * 100;
-                                            const debtRatio    = netWorth > 0 ? (loans / netWorth) * 100 : (loans > 0 ? 999 : 0);
-                                            const emergencyIdx = expense > 0 ? liquid / expense : null;
-                                            const stockContrib = income > 0 ? ((stockPnl + dividend) / income) * 100 : null;
-                                            // 전월 대비 자산증가율 & 순자산증가
-                                            const prevAssets   = prevMd ? (prevMd.assets || []).filter(a => !isItemHidden(a, 'assets', meta)).reduce((s, a) => s + (evaluateFormula(a.value) || 0), 0) : null;
-                                            const prevLoans    = prevMd ? (prevMd.loans  || []).filter(l => normalizeCategory(l.category, 'loans') !== 'LEASE' && !isItemHidden(l, 'loans', meta)).reduce((s, l) => s + (evaluateFormula(l.amount) || 0), 0) : null;
-                                            const prevNetWorth = prevAssets !== null && prevLoans !== null ? prevAssets - prevLoans : null;
-                                            const assetGrowth  = prevAssets !== null && prevAssets > 0 ? ((assets - prevAssets) / prevAssets) * 100 : null;
-                                            const netWorthDelta = prevNetWorth !== null ? netWorth - prevNetWorth : null;
-                                            let s = 0;
-                                            s += assetGrowth !== null  ? Math.min(15, Math.max(0, (assetGrowth / 1) * 15)) : 7.5;
-                                            s += Math.min(20, Math.max(0, (savingsRate / 20) * 20));
-                                            s += Math.min(15, Math.max(0, (investRate / 15) * 15));
-                                            s += netWorthDelta !== null ? (netWorthDelta >= 0 ? 15 : Math.max(0, 15 + (netWorthDelta / Math.abs(prevNetWorth || 1)) * 15)) : 7.5;
-                                            s += debtRatio <= 40 ? 15 : debtRatio >= 200 ? 0 : Math.max(0, 15 - ((debtRatio - 40) / 160) * 15);
-                                            s += emergencyIdx !== null ? Math.min(10, (emergencyIdx / 6) * 10) : 5;
-                                            s += stockContrib !== null ? (stockContrib >= 0 ? Math.min(10, stockContrib / 2) : 0) : 5;
-                                            return Math.round(Math.min(100, Math.max(0, s)));
-                                        };
-
-                                        const score = calcScore(viewKey, prevKey);
-                                        const prevScore = calcScore(prevKey, getPreviousMonth(prevKey));
-                                        if (score === null) return null;
-
-                                        const grade = score >= 90 ? { label: 'A+', emoji: '🏆', color: 'text-amber-400', ring: 'stroke-amber-400', glow: 'shadow-amber-500/20' }
-                                                    : score >= 75 ? { label: 'A',  emoji: '✅', color: 'text-emerald-400', ring: 'stroke-emerald-400', glow: 'shadow-emerald-500/20' }
-                                                    : score >= 50 ? { label: 'B',  emoji: '⚠️', color: 'text-amber-400', ring: 'stroke-amber-400', glow: 'shadow-amber-500/20' }
-                                                    :               { label: 'C',  emoji: '🚨', color: 'text-rose-400',   ring: 'stroke-rose-400',   glow: 'shadow-rose-500/20'   };
-
-                                        const delta = prevScore !== null ? score - prevScore : null;
-                                        const circumference = 2 * Math.PI * 28;
-                                        const offset = circumference * (1 - score / 100);
-
-                                        return (
-                                            <GlassCard className={`p-4 border-white/10`}>
-                                                <div className="flex items-center gap-1.5 mb-3">
-                                                    <span className="text-lg">{grade.emoji}</span>
-                                                    <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider font-grotesk">재무 건강 점수</span>
-                                                    <span className="text-[11px] text-slate-600 ml-auto font-mono">{viewKey}</span>
-                                                </div>
-                                                <div className="flex items-center gap-3">
-                                                    {/* 원형 게이지 */}
-                                                    <div className="relative flex-shrink-0">
-                                                        <svg width="68" height="68" viewBox="0 0 68 68">
-                                                            <circle cx="34" cy="34" r="28" fill="none" stroke="rgba(255,255,255,0.05)" strokeWidth="6"/>
-                                                            <circle cx="34" cy="34" r="28" fill="none"
-                                                                className={grade.ring}
-                                                                strokeWidth="6"
-                                                                strokeLinecap="round"
-                                                                strokeDasharray={circumference}
-                                                                strokeDashoffset={offset}
-                                                                transform="rotate(-90 34 34)"
-                                                                style={{ transition: 'stroke-dashoffset 0.8s ease', filter: 'drop-shadow(0 0 4px currentColor)' }}
-                                                            />
-                                                        </svg>
-                                                        <div className="absolute inset-0 flex flex-col items-center justify-center">
-                                                            <span className={`text-xl font-black font-grotesk leading-none ${grade.color}`}>{score}</span>
-                                                            <span className="text-[10px] text-slate-500">/ 100</span>
-                                                        </div>
-                                                    </div>
-                                                    {/* 등급 + 변화 */}
-                                                    <div className="flex flex-col gap-1.5">
-                                                        <div className={`text-2xl font-black font-grotesk ${grade.color}`}>{grade.label}</div>
-                                                        {delta !== null && (
-                                                            <div className={`flex items-center gap-0.5 text-[12px] font-bold ${delta >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
-                                                                {delta >= 0 ? '↑' : '↓'} {Math.abs(delta)}점
-                                                                <span className="text-slate-600 font-normal ml-0.5">vs 전월</span>
-                                                            </div>
-                                                        )}
-                                                        <div className="text-[11px] text-slate-600">
-                                                            {score >= 75 ? '양호한 재무 상태' : score >= 50 ? '개선 필요' : '긴급 점검 필요'}
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            </GlassCard>
-                                        );
-                                    })()}
 
                                 </div>
 
