@@ -3106,16 +3106,17 @@ import 'firebase/compat/firestore';
                             <CollapsibleCard title="현금흐름 내역" icon={Icons.Banknote} className="h-full min-h-[240px]">
                                 <div className="h-full">
                                     <ResponsiveContainer width="100%" height="100%">
-                                        <BarChart data={cashFlowData} barGap={2} barCategoryGap="20%">
+                                        <BarChart data={cashFlowData} barGap={2} barCategoryGap="22%">
                                             <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(255, 255, 255, 0.05)" />
                                             <XAxis dataKey="name" fontSize={10} stroke="#64748b" axisLine={false} tickLine={false} />
                                             <YAxis fontSize={10} width={50} stroke="#64748b" tickFormatter={formatAxisKRW} axisLine={false} tickLine={false} />
                                             <RechartsTooltip cursor={{fill: 'rgba(255, 255, 255, 0.05)'}} formatter={(val) => formatCurrency(val)} contentStyle={{ background: 'rgba(15, 16, 32, 0.95)', border: '1px solid rgba(255, 255, 255, 0.1)', borderRadius: '12px', padding: '8px 12px', boxShadow: '0 8px 32px rgba(0,0,0,0.4)', color: '#f8fafc' }} itemStyle={{ fontSize: '11px', padding: 0 }} labelStyle={{ fontSize: '11px', marginBottom: '4px', color: '#94a3b8', fontWeight: 600 }} />
                                             <Legend wrapperStyle={{fontSize:'10px'}} />
-                                            <Bar dataKey="income" name="수입" fill={CHART_COLORS.slate} radius={[3,3,0,0]} barSize={7} />
-                                            <Bar dataKey="expenses" name="지출" stackId="out" fill={CHART_COLORS.rose} barSize={7} />
-                                            <Bar dataKey="savings" name="저축" stackId="out" fill={CHART_COLORS.sage} barSize={7} />
-                                            <Bar dataKey="investment" name="투자" stackId="out" fill={CHART_COLORS.mauve} radius={[3,3,0,0]} barSize={7} />
+                                            {/* 월별로 수입·지출·저축·투자를 각각 나란히 표시 (누적 아님) */}
+                                            <Bar dataKey="income" name="수입" fill={CHART_COLORS.slate} radius={[3,3,0,0]} maxBarSize={14} />
+                                            <Bar dataKey="expenses" name="지출" fill={CHART_COLORS.rose} radius={[3,3,0,0]} maxBarSize={14} />
+                                            <Bar dataKey="savings" name="저축" fill={CHART_COLORS.sage} radius={[3,3,0,0]} maxBarSize={14} />
+                                            <Bar dataKey="investment" name="투자" fill={CHART_COLORS.mauve} radius={[3,3,0,0]} maxBarSize={14} />
                                         </BarChart>
                                     </ResponsiveContainer>
                                 </div>
