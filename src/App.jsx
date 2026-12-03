@@ -1257,30 +1257,21 @@ import 'firebase/compat/firestore';
             </button>
         );
 
-        const CollapsibleCard = ({ title, icon: Icon, children, className = "", initialOpen = true, headerExtra, noPadding = false, iconColor = "text-[#3182f6]" }) => {
-            const [isOpen, setIsOpen] = useState(initialOpen);
-            return (
-                <GlassCard className={`flex flex-col transition-all duration-300 ${isOpen ? '' : 'h-auto'} ${className}`}>
-                    <div className="p-4 flex items-center justify-between cursor-pointer hover:bg-white/5 rounded-t-xl transition-colors select-none" onClick={() => setIsOpen(!isOpen)}>
-                        <div className="flex items-center gap-2">
-                            {Icon && <div className={`p-1.5 rounded-lg bg-white/5 border border-white/10 ${iconColor}`}><Icon className="w-4 h-4" /></div>}
-                            <h3 className="font-bold text-slate-200 text-base sm:text-lg uppercase tracking-wider font-grotesk">{title}</h3>
-                        </div>
-                        <div className="flex items-center gap-2">
-                            {headerExtra && <div onClick={e => e.stopPropagation()}>{headerExtra}</div>}
-                            <div className="text-slate-500">
-                                {isOpen ? <Icons.ChevronUp className="w-4 h-4" /> : <Icons.ChevronDown className="w-4 h-4" />}
-                            </div>
-                        </div>
+        // 섹션 카드 (접기 기능 없음). 이름은 기존 사용처 호환을 위해 유지합니다.
+        const CollapsibleCard = ({ title, icon: Icon, children, className = "", headerExtra, noPadding = false, iconColor = "text-[#3182f6]" }) => (
+            <GlassCard className={`flex flex-col ${className}`}>
+                <div className="p-4 flex items-center justify-between select-none">
+                    <div className="flex items-center gap-2">
+                        {Icon && <div className={`p-1.5 rounded-lg bg-white/5 border border-white/10 ${iconColor}`}><Icon className="w-4 h-4" /></div>}
+                        <h3 className="font-bold text-slate-200 text-base sm:text-lg uppercase tracking-wider font-grotesk">{title}</h3>
                     </div>
-                    {isOpen && (
-                        <div className={`${noPadding ? '' : 'px-6 pb-6'} flex-1 flex flex-col min-h-0 animate-fade-in`}>
-                            {children}
-                        </div>
-                    )}
-                </GlassCard>
-            );
-        };
+                    {headerExtra && <div className="flex items-center gap-2">{headerExtra}</div>}
+                </div>
+                <div className={`${noPadding ? '' : 'px-6 pb-6'} flex-1 flex flex-col min-h-0`}>
+                    {children}
+                </div>
+            </GlassCard>
+        );
 
         // ─── Monthly Performance Report Card ───────────────────────────
         const PerformanceReport = ({ data = {}, viewDate }) => {
@@ -2595,7 +2586,7 @@ import 'firebase/compat/firestore';
             const DEFAULT_CARD_ORDER = [
                 'asset_flow', 'net_worth_drivers',
                 'financial_indicators', 'portfolio', 'yearly_ratio',
-                'loan_trend', 'loan_status',
+                'loan_status', 'loan_trend',
                 'cashflow', 'growth',
                 'lifetime_earnings'
             ];
@@ -2614,19 +2605,19 @@ import 'firebase/compat/firestore';
             };
 
             const [cardOrder, setCardOrder] = useState(() => {
-                const rawLayout = safeData.meta?.dashboardLayout;
+                const rawLayout = safeData.meta?.dashboardCardOrder;
                 return getValidCardOrder(rawLayout);
             });
 
             useEffect(() => {
-                const rawLayout = safeData.meta?.dashboardLayout;
+                const rawLayout = safeData.meta?.dashboardCardOrder;
                 setCardOrder(getValidCardOrder(rawLayout));
-            }, [safeData.meta?.dashboardLayout]);
+            }, [safeData.meta?.dashboardCardOrder]);
 
             const saveLayout = (newOrder) => {
                 const nextData = JSON.parse(JSON.stringify(safeData));
                 if (!nextData.meta) nextData.meta = {};
-                nextData.meta.dashboardLayout = newOrder;
+                nextData.meta.dashboardCardOrder = newOrder;
                 onUpdate(nextData);
             };
 
@@ -3274,7 +3265,7 @@ import 'firebase/compat/firestore';
 
                     case 'lifetime_earnings':
                         return (
-                            <CollapsibleCard title="평생 소득 & 이력" icon={Icons.TrendingUp} initialOpen={true} className="h-full">
+                            <CollapsibleCard title="평생 소득 & 이력" icon={Icons.TrendingUp} className="h-full">
                                 <div className="grid grid-cols-1 lg:grid-cols-[240px_minmax(0,1fr)] gap-5 h-full">
                                     {/* 왼쪽: 소득 요약 */}
                                     <div className="flex flex-col gap-3 min-w-0">
