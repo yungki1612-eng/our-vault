@@ -2101,25 +2101,6 @@ import 'firebase/compat/firestore';
             );
             return content;
         };
-        const MemoCard = ({ memo, onUpdate, isWrapped }) => {
-            const [text, setText] = useState(memo || '');
-            useEffect(() => { setText(memo || ''); }, [memo]);
-            const handleBlur = () => { if (text !== memo) onUpdate(text); };
-            const content = (
-                <div className="flex flex-col h-full">
-                    {!isWrapped && <div className="flex items-center gap-2 mb-3 text-slate-400 font-bold text-base"><Icons.Edit2 className="w-4 h-4"/> 메모</div>}
-                    <textarea 
-                        className="flex-1 w-full bg-black/35 border border-white/10 rounded-xl p-3 text-base focus:ring-2 focus:ring-cyan-500/20 focus:border-cyan-400/50 outline-none resize-none transition-all custom-scrollbar placeholder:text-slate-600 text-slate-200" 
-                        placeholder="Write down notes here..." 
-                        value={text} 
-                        onChange={(e) => setText(e.target.value)} 
-                        onBlur={handleBlur}
-                    ></textarea>
-                </div>
-            );
-            return isWrapped ? content : <GlassCard className="p-5 h-full">{content}</GlassCard>;
-        };
-
         const MonthlyAssetAllocationCard = ({ date, data, isWrapped, onUpdate }) => {
             // 기본 타겟 비율 (meta에 저장된 값이 있으면 그걸 사용)
             const savedTargets = (data?.meta?.allocationTargets) || {};
@@ -2456,11 +2437,15 @@ import 'firebase/compat/firestore';
         const KpiCard = ({ label, value, valueClass = 'text-white', accent = false, extra = null, children }) => (
             <GlassCard className={`relative p-4 xl:p-5 h-full flex flex-col gap-1.5 min-w-0 ${accent ? 'border-[#3182f6]/40' : ''}`}>
                 <span className="text-[13px] font-semibold text-slate-400">{label}</span>
-                {extra && <div className="absolute top-3.5 right-4 opacity-90">{extra}</div>}
-                <div className={`text-2xl xl:text-[28px] font-extrabold tracking-tight font-grotesk leading-tight truncate ${valueClass}`}>
-                    <KRW value={value} suffix="원" />
+                <div className="flex items-end justify-between gap-3 min-w-0">
+                    <div className="flex flex-col gap-1.5 min-w-0">
+                        <div className={`text-2xl xl:text-[28px] font-extrabold tracking-tight font-grotesk leading-tight truncate ${valueClass}`}>
+                            <KRW value={value} suffix="원" />
+                        </div>
+                        <div className="text-[12px] font-grotesk space-y-0.5 min-w-0">{children}</div>
+                    </div>
+                    {extra && <div className="shrink-0 hidden sm:block xl:hidden 2xl:block pb-0.5">{extra}</div>}
                 </div>
-                <div className="text-[12px] font-grotesk space-y-0.5 min-w-0">{children}</div>
             </GlassCard>
         );
 
@@ -2599,8 +2584,8 @@ import 'firebase/compat/firestore';
                 'asset_flow', 'net_worth_drivers',
                 'financial_indicators', 'portfolio', 'yearly_ratio',
                 'loan_trend', 'loan_status',
-                'lifetime_earnings', 'growth',
-                'cashflow', 'memo'
+                'cashflow', 'growth',
+                'lifetime_earnings'
             ];
 
             const getValidCardOrder = (layout) => {
@@ -2664,19 +2649,42 @@ import 'firebase/compat/firestore';
                 setDraggedIndex(null);
             };
 
-            // 카드 폭은 2칸/4칸 두 종류만 사용합니다(6열 그리드). 4칸 카드 4개 + 2칸 카드 7개 = 30칸이라
-            // grid-flow-row-dense와 함께 쓰면 4칸 카드마다 2칸 카드가 옆을 채워 빈칸 없이 5줄이 됩니다.
-            const getCardColSpan = (cardId) => {
-                switch (cardId) {
-                    case 'asset_flow':
-                    case 'loan_trend':
-                    case 'lifetime_earnings':
-                    case 'cashflow':
-                        return 'col-span-1 lg:col-span-4';
-                    default:
-                        return 'col-span-1 lg:col-span-2';
+            // 카드 종류: wide(4칸, 옆에 small 카드 1개), full(한 줄 전체), 나머지는 small(2칸).
+            const WIDE_CARDS = ['asset_flow', 'loan_trend', 'cashflow'];
+            const FULL_CARDS = ['lifetime_earnings'];
+            const cardKind = (id) => FULL_CARDS.includes(id) ? 'full' : WIDE_CARDS.includes(id) ? 'wide' : 'small';
+            const LG_SPAN = { 2: 'lg:col-span-2', 3: 'lg:col-span-3', 4: 'lg:col-span-4', 6: 'lg:col-span-6' };
+
+            // 저장된 순서를 최대한 따르되, 6칸 줄이 항상 빈칸 없이 채워지도록 줄을 짭니다.
+            // - wide 카드는 뒤에 오는 small 카드 1개와 짝을 짓습니다.
+            // - wide 짝으로 쓸 몫을 남기고 남는 small 카드는 3개씩(2칸) 묶고, 2개면 3칸씩, 1개면 한 줄 전체로 늘립니다.
+            const packCardRows = (ids) => {
+                const queue = [...ids];
+                const rows = [];
+                const takeFirst = (pred) => { const i = queue.findIndex(pred); return i === -1 ? null : queue.splice(i, 1)[0]; };
+                while (queue.length) {
+                    const c = queue.shift();
+                    const kind = cardKind(c);
+                    if (kind === 'full') { rows.push([[c, 6]]); continue; }
+                    if (kind === 'wide') {
+                        const small = takeFirst(id => cardKind(id) === 'small');
+                        rows.push(small ? [[c, 4], [small, 2]] : [[c, 6]]);
+                        continue;
+                    }
+                    const widesLeft = queue.filter(id => cardKind(id) === 'wide').length;
+                    const freeSmalls = queue.filter(id => cardKind(id) === 'small').length + 1 - widesLeft;
+                    if (freeSmalls <= 0) {
+                        // 이 small 카드는 뒤에 오는 wide 카드 옆자리로 갑니다.
+                        rows.push([[c, 2], [takeFirst(id => cardKind(id) === 'wide'), 4]]);
+                        continue;
+                    }
+                    const group = [c];
+                    while (group.length < Math.min(3, freeSmalls)) group.push(takeFirst(id => cardKind(id) === 'small'));
+                    rows.push(group.map(id => [id, 6 / group.length]));
                 }
+                return rows.flat();
             };
+
             const allMonths = Object.keys(safeData).filter(isMonthKey).sort();
             const [viewDateLocal, setViewDateLocal] = useState(() => {
                 const today = new Date();
@@ -3313,24 +3321,20 @@ import 'firebase/compat/firestore';
                             </CollapsibleCard>
 
                         );
-                    case 'memo':
-                        return (
-                            <CollapsibleCard title="메모" icon={Icons.Edit2} className="h-full min-h-[192px]">
-                                <MemoCard memo={safeData.meta?.dashboardMemo} onUpdate={(val) => { const n = JSON.parse(JSON.stringify(safeData)); if(!n.meta) n.meta={}; n.meta.dashboardMemo=val; onUpdate(n); }} isWrapped />
-                            </CollapsibleCard>
-                        );
                     default:
                         return null;
                 }
             };
             const ytdInvest = getYtdInvest();
+            const renderedCards = {};
+            cardOrder.forEach(id => { const el = renderDashboardCard(id); if (el) renderedCards[id] = el; });
             const prevMonthLiabilities = prevMonthData ? (prevMonthAssets || 0) - (prevMonthNetWorth || 0) : null;
             const kpiDebtRatio = netWorth > 0 ? (liabilitiesExclJeonse / netWorth) * 100 : null;
             return (
                 <div className="space-y-6 pb-12 animate-fade-in select-none">
                     {/* 상단 KPI 한 줄 */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-                        <KpiCard label="순자산" value={netWorth} accent extra={<MiniSparkline series={netWorthSeries} />}>
+                        <KpiCard label="순자산" value={netWorth} accent extra={<div className="flex flex-col items-end gap-1"><MiniSparkline series={netWorthSeries} width={112} height={44} /><span className="text-[10px] text-slate-500">최근 1년</span></div>}>
                             <div><DeltaLine label="전월" diff={prevMonthData ? netWorth - prevMonthNetWorth : null} base={prevMonthNetWorth} /></div>
                             <div><DeltaLine label="전년" diff={prevYearData ? netWorth - prevNetWorth : null} base={prevNetWorth} /></div>
                         </KpiCard>
@@ -3347,11 +3351,11 @@ import 'firebase/compat/firestore';
                             <div className="text-slate-400 truncate">실현 <KRW value={ytdInvest.ytdStockProfit} /> · 배당 <KRW value={ytdInvest.ytdDividend} /></div>
                         </KpiCard>
                     </div>
-                    <div className="grid grid-cols-1 lg:grid-cols-6 lg:grid-flow-row-dense gap-6 items-stretch">
-                        {cardOrder.map((cardId, index) => {
-                            const cardContent = renderDashboardCard(cardId);
-                            if (!cardContent) return null;
-                            const colSpanClass = getCardColSpan(cardId);
+                    <div className="grid grid-cols-1 lg:grid-cols-6 gap-6 items-stretch">
+                        {packCardRows(cardOrder.filter(id => renderedCards[id])).map(([cardId, span]) => {
+                            const cardContent = renderedCards[cardId];
+                            const index = cardOrder.indexOf(cardId);
+                            const colSpanClass = `col-span-1 ${LG_SPAN[span]}`;
                             const isDraggable = draggableCardId === cardId;
                             const isBeingDragged = draggedIndex === index;
                             
