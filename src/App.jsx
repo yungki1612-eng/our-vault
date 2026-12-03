@@ -2587,7 +2587,7 @@ import 'firebase/compat/firestore';
                 'asset_flow', 'net_worth_drivers',
                 'financial_indicators', 'portfolio', 'yearly_ratio',
                 'loan_status', 'loan_trend',
-                'cashflow', 'growth',
+                'growth', 'cashflow',
                 'lifetime_earnings'
             ];
 
@@ -3336,7 +3336,7 @@ import 'firebase/compat/firestore';
                             <div><DeltaLine label="전년" diff={prevYearData ? totalAssets - prevTotalAssets : null} base={prevTotalAssets} /></div>
                             <div className="text-slate-400 truncate">유동 <KRW value={liquidAssets} /> · 비유동 <KRW value={Math.max(0, totalAssets - liquidAssets)} /></div>
                         </KpiCard>
-                        <KpiCard label="총 부채 (전세 제외)" value={liabilitiesExclJeonse} valueClass="text-rose-400">
+                        <KpiCard label="총 부채" value={liabilitiesExclJeonse} valueClass="text-rose-400">
                             <div><DeltaLine label="전월" diff={prevMonthData ? liabilitiesExclJeonse - prevMonthLiabilities : null} base={prevMonthLiabilities} /></div>
                             <div className="text-slate-400 truncate">부채비율 {kpiDebtRatio === null ? '—' : `${Math.round(kpiDebtRatio)}%`} · 순자산 대비</div>
                         </KpiCard>
