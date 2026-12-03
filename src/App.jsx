@@ -152,6 +152,30 @@ import 'firebase/compat/firestore';
             return KRW_NUMBER_FORMAT.format(value);
         };
 
+        // 요약 화면용 한국식 금액 표기: 134,600,000 → "1억 3,460만", 50,000 → "5만", 9,500 → "9,500"
+        // 정확한 금액은 <KRW>의 title(마우스 오버)로 확인합니다.
+        const formatKoreanAmount = (value) => {
+            if (typeof value !== 'number' || isNaN(value)) return '0';
+            const sign = value < 0 ? '-' : '';
+            const abs = Math.abs(value);
+            if (abs < 10000) return sign + KRW_NUMBER_FORMAT.format(abs);
+            const man = Math.round(abs / 10000);
+            const eok = Math.floor(man / 10000);
+            const rest = man % 10000;
+            if (eok === 0) return `${sign}${KRW_NUMBER_FORMAT.format(rest)}만`;
+            return `${sign}${KRW_NUMBER_FORMAT.format(eok)}억${rest > 0 ? ` ${KRW_NUMBER_FORMAT.format(rest)}만` : ''}`;
+        };
+
+        // signed: 양수에 '+' 표시 / suffix: 뒤에 붙일 단위(예: '원')
+        const KRW = ({ value, signed = false, suffix = '', className = '' }) => {
+            const num = typeof value === 'number' && !isNaN(value) ? value : 0;
+            return (
+                <span className={`tabular-nums ${className}`} title={`${num < 0 ? '-' : ''}₩${KRW_NUMBER_FORMAT.format(Math.abs(num))}`}>
+                    {signed && num > 0 ? '+' : ''}{formatKoreanAmount(num)}{suffix}
+                </span>
+            );
+        };
+
         const formatNumberWithCommas = (value) => {
             if (!value && value !== 0) return '';
             return String(value).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
@@ -1266,7 +1290,7 @@ import 'firebase/compat/firestore';
                     { key: 'assetGrowth',   label: '자산 증가율',     value: assetGrowth,   format: v => `${v >= 0 ? '+' : ''}${v.toFixed(2)}%`, bar: assetGrowth !== null ? Math.min(100, Math.max(0, assetGrowth * 50 + 50)) : 50,   status: assetGrowth === null ? 'na' : assetGrowth >= 1 ? 'good' : assetGrowth >= 0 ? 'warn' : 'bad', hint: '전달 대비 총자산 증감률. +1% 이상 목표.',   arrow: assetGrowth !== null ? (assetGrowth >= 0 ? '↑' : '↓') : null, invertArrow: false },
                     { key: 'savingsRate',   label: '저축률',           value: savingsRate,   format: v => `${v.toFixed(1)}%`,                      bar: savingsRate !== null ? Math.min(100, Math.max(0, (savingsRate / 40) * 100)) : 50, status: savingsRate === null ? 'na' : savingsRate >= 20 ? 'good' : savingsRate >= 10 ? 'warn' : 'bad', hint: '(수입−지출)÷수입. 20% 이상 권장.',         arrow: null, invertArrow: false },
                     { key: 'investRate',    label: '투자 집중도',      value: investRate,    format: v => `${v.toFixed(1)}%`,                      bar: investRate !== null ? Math.min(100, Math.max(0, (investRate / 30) * 100)) : 50,   status: investRate === null ? 'na' : investRate >= 15 ? 'good' : investRate >= 5 ? 'warn' : 'bad',     hint: '투자금÷수입. 15% 이상 권장.',               arrow: null, invertArrow: false },
-                    { key: 'netWorthDelta', label: '순자산 증가',      value: netWorthDelta, format: v => `${v >= 0 ? '+' : ''}${formatCurrency(Math.round(v))}`, bar: netWorthDelta !== null && prev && Math.abs(prev.netWorth) > 0 ? Math.min(100, Math.max(0, (netWorthDelta / Math.abs(prev.netWorth)) * 1000 + 50)) : 50, status: netWorthDelta === null ? 'na' : netWorthDelta > 0 ? 'good' : netWorthDelta === 0 ? 'warn' : 'bad', hint: '이번달 순자산(자산−부채) 변화액.', arrow: netWorthDelta !== null ? (netWorthDelta >= 0 ? '↑' : '↓') : null, invertArrow: false },
+                    { key: 'netWorthDelta', label: '순자산 증가',      value: netWorthDelta, format: v => <KRW value={Math.round(v)} signed />, bar: netWorthDelta !== null && prev && Math.abs(prev.netWorth) > 0 ? Math.min(100, Math.max(0, (netWorthDelta / Math.abs(prev.netWorth)) * 1000 + 50)) : 50, status: netWorthDelta === null ? 'na' : netWorthDelta > 0 ? 'good' : netWorthDelta === 0 ? 'warn' : 'bad', hint: '이번달 순자산(자산−부채) 변화액.', arrow: netWorthDelta !== null ? (netWorthDelta >= 0 ? '↑' : '↓') : null, invertArrow: false },
                     { key: 'debtRatio',     label: '부채비율',         value: debtRatio,     format: v => v >= 900 ? 'N/A' : `${v.toFixed(1)}%`,   bar: Math.min(100, Math.max(0, (debtRatio / 200) * 100)),  status: debtRatio < 40 ? 'good' : debtRatio < 100 ? 'warn' : 'bad', hint: '부채÷순자산. 40% 미만 권장.',  arrow: debtRatioDelta !== null ? (debtRatioDelta <= 0 ? '↓' : '↑') : null, arrowGood: debtRatioDelta !== null && debtRatioDelta <= 0, invertArrow: true },
                     { key: 'emergency',     label: '비상금 지수',      value: emergencyIdx,  format: v => `${v.toFixed(1)}개월`,                   bar: emergencyIdx !== null ? Math.min(100, (emergencyIdx / 12) * 100) : 50, status: emergencyIdx === null ? 'na' : emergencyIdx >= 6 ? 'good' : emergencyIdx >= 3 ? 'warn' : 'bad', hint: '유동자산÷월지출. 6개월 이상 권장.', arrow: null, invertArrow: false },
                     { key: 'stockContrib',  label: '주식수익 기여율',  value: stockContrib,  format: v => `${v >= 0 ? '+' : ''}${v.toFixed(1)}%`,  bar: stockContrib !== null ? Math.min(100, Math.max(0, (stockContrib / 20) * 100 + 50)) : 50, status: stockContrib === null ? 'na' : stockContrib > 5 ? 'good' : stockContrib >= 0 ? 'warn' : 'bad', hint: '(주식손익+배당)÷수입.',           arrow: stockContrib !== null ? (stockContrib >= 0 ? '↑' : '↓') : null, invertArrow: false },
@@ -1510,9 +1534,9 @@ import 'firebase/compat/firestore';
                     {annualKPI && (
                         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
                             {[
-                                { label: '연간 순자산 변화', value: annualKPI.netWorthDelta, format: v => `${v >= 0 ? '+' : ''}${formatCurrency(Math.round(v))}`, color: annualKPI.netWorthDelta >= 0 ? 'text-emerald-400' : 'text-rose-400', icon: Icons.TrendingUp, sub: `${annualKPI.monthCount}개월 누적` },
+                                { label: '연간 순자산 변화', value: annualKPI.netWorthDelta, format: v => <KRW value={Math.round(v)} signed />, color: annualKPI.netWorthDelta >= 0 ? 'text-emerald-400' : 'text-rose-400', icon: Icons.TrendingUp, sub: `${annualKPI.monthCount}개월 누적` },
                                 { label: '연평균 저축률', value: annualKPI.avgSavings, format: v => `${v.toFixed(1)}%`, color: annualKPI.avgSavings >= 20 ? 'text-emerald-400' : annualKPI.avgSavings >= 10 ? 'text-amber-400' : 'text-rose-400', icon: Icons.Coins, sub: '목표 20% 이상' },
-                                { label: '연간 총 투자금액', value: annualKPI.totalInvest, format: v => formatCurrency(v), color: 'text-indigo-400', icon: Icons.CandlestickChart, sub: `수입 대비 ${annualKPI.totalIncome > 0 ? ((annualKPI.totalInvest/annualKPI.totalIncome)*100).toFixed(1) : 0}%` },
+                                { label: '연간 총 투자금액', value: annualKPI.totalInvest, format: v => <KRW value={v} />, color: 'text-indigo-400', icon: Icons.CandlestickChart, sub: `수입 대비 ${annualKPI.totalIncome > 0 ? ((annualKPI.totalInvest/annualKPI.totalIncome)*100).toFixed(1) : 0}%` },
                                 { label: '평균 부채비율', value: annualKPI.avgDebtRatio, format: v => v >= 900 ? 'N/A' : `${v.toFixed(1)}%`, color: annualKPI.avgDebtRatio < 40 ? 'text-emerald-400' : annualKPI.avgDebtRatio < 100 ? 'text-amber-400' : 'text-rose-400', icon: Icons.Building2, sub: '목표 40% 미만' },
                             ].map((kpi, i) => (
                                 <GlassCard key={i} className="p-4 flex flex-col gap-2">
@@ -1561,7 +1585,7 @@ import 'firebase/compat/firestore';
                                             {/* 순자산 변화 */}
                                             {netWorthDelta !== null && (
                                                 <div className={`text-[12px] font-bold ${netWorthDelta >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
-                                                    {netWorthDelta >= 0 ? '↑' : '↓'} {formatCurrency(Math.abs(Math.round(netWorthDelta)))}
+                                                    {netWorthDelta >= 0 ? '↑' : '↓'} <KRW value={Math.abs(Math.round(netWorthDelta))} />
                                                 </div>
                                             )}
                                             {/* 저축률 바 */}
@@ -1726,10 +1750,10 @@ import 'firebase/compat/firestore';
                                                 return (
                                                     <div key={i} className="bg-white/3 border border-white/8 rounded-xl p-4">
                                                         <p className="text-[12px] text-slate-500 uppercase tracking-wider mb-1 font-bold">{row.label}</p>
-                                                        <p className={`text-xl font-black font-grotesk ${row.color}`}>{formatCurrency(row.curr)}</p>
+                                                        <p className={`text-xl font-black font-grotesk ${row.color}`}><KRW value={row.curr} /></p>
                                                         {delta !== null && (
                                                             <p className={`text-[13px] font-bold mt-1 ${isGood ? 'text-emerald-400' : 'text-rose-400'}`}>
-                                                                {delta >= 0 ? '↑ +' : '↓ '}{formatCurrency(Math.abs(Math.round(delta)))}
+                                                                {delta >= 0 ? '↑ +' : '↓ '}<KRW value={Math.abs(Math.round(delta))} />
                                                             </p>
                                                         )}
                                                     </div>
@@ -1914,7 +1938,7 @@ import 'firebase/compat/firestore';
 
                         <div className="flex items-baseline gap-3 flex-1 py-1">
                             <h3 className={`text-3xl sm:text-4xl font-extrabold tracking-tight ${valueColor} truncate font-grotesk`}>
-                                ₩ {formatCurrency(value)}
+                                <KRW value={value} suffix="원" />
                             </h3>
                         </div>
 
@@ -1928,7 +1952,7 @@ import 'firebase/compat/firestore';
                                             {breakdown[0] ? breakdown[0].label : ''}
                                         </span>
                                         <span className="text-base sm:text-lg font-bold text-slate-200 mt-0.5 font-grotesk block truncate">
-                                            {breakdown[0] ? `₩${formatNumberWithCommas(Math.abs(breakdown[0].value))}` : '—'}
+                                            {breakdown[0] ? <KRW value={Math.abs(breakdown[0].value)} /> : '—'}
                                         </span>
                                     </div>
                                     <div>
@@ -1936,7 +1960,7 @@ import 'firebase/compat/firestore';
                                             {breakdown[1] ? breakdown[1].label : ''}
                                         </span>
                                         <span className={`text-base sm:text-lg font-bold mt-0.5 font-grotesk block truncate ${breakdown[1] && breakdown[1].label === '부채' ? 'text-rose-400' : 'text-slate-200'}`}>
-                                            {breakdown[1] ? `₩${formatNumberWithCommas(Math.abs(breakdown[1].value))}` : '—'}
+                                            {breakdown[1] ? <KRW value={Math.abs(breakdown[1].value)} /> : '—'}
                                         </span>
                                     </div>
                                 </>
@@ -1954,7 +1978,7 @@ import 'firebase/compat/firestore';
                                     {isCompareYoY ? '전년 대비' : '직전 대비'}
                                 </span>
                                 <span className={`text-base sm:text-lg font-bold mt-0.5 font-grotesk block truncate ${diffVal !== null ? (diffPositive ? 'text-emerald-400' : 'text-blue-400') : 'text-slate-500'}`}>
-                                    {diffVal !== null ? `${diffPositive ? '▲ +' : '▼ '}${formatCurrency(Math.abs(diffVal))}` : '—'}
+                                    {diffVal !== null ? <>{diffPositive ? '▲ ' : '▼ '}<KRW value={diffVal} signed /></> : '—'}
                                 </span>
                             </div>
                         </div>
@@ -2326,15 +2350,6 @@ import 'firebase/compat/firestore';
             if (activeRate > 0) { trendColor = 'text-emerald-400'; trendBg = 'bg-emerald-500/10'; TrendIcon = Icons.TrendingUp; } 
             else if (activeRate < 0) { trendColor = 'text-blue-400'; trendBg = 'bg-blue-500/10'; TrendIcon = Icons.TrendingDown; }
 
-            const formatFullValue = (val) => {
-                if (typeof val !== 'number' || isNaN(val)) return '₩ 0';
-                return new Intl.NumberFormat('ko-KR', { 
-                    style: 'currency', 
-                    currency: 'KRW', 
-                    maximumFractionDigits: 0 
-                }).format(val);
-            };
-
             return (
                 <div className="relative overflow-hidden bg-[#3182f6]/5 backdrop-blur-md border border-[#3182f6]/20 rounded-xl p-6 flex flex-col justify-between w-full h-full shadow-lg shadow-[#3182f6]/5 transition-all duration-300 hover:border-[#3182f6]/40 group">
                     <div className="absolute right-0 top-0 w-32 h-32 opacity-25 pointer-events-none transition-transform duration-700 group-hover:scale-105">
@@ -2365,11 +2380,11 @@ import 'firebase/compat/firestore';
 
                         <div className="flex items-baseline gap-3 flex-1 py-1">
                             <span className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white font-grotesk">
-                                ₩ {new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 0 }).format(totalAssets)}
+                                <KRW value={totalAssets} suffix="원" />
                             </span>
                             {!isCompareYoY && momDiff !== 0 && (
                                 <span className={`text-base font-bold font-grotesk ${momDiff >= 0 ? 'text-emerald-400' : 'text-blue-400'}`}>
-                                    {momDiff >= 0 ? '▲ +' : '▼ '}{formatCurrency(momDiff)}
+                                    {momDiff >= 0 ? '▲ ' : '▼ '}<KRW value={momDiff} signed />
                                 </span>
                             )}
                         </div>
@@ -2380,19 +2395,19 @@ import 'firebase/compat/firestore';
                             <div>
                                 <span className="block text-[13px] sm:text-sm font-semibold text-slate-500 tracking-wider font-grotesk">유동자산</span>
                                 <span className="text-base sm:text-lg font-bold text-slate-200 mt-0.5 font-grotesk block truncate">
-                                    {formatFullValue(liquidAssets)}
+                                    <KRW value={liquidAssets} />
                                 </span>
                             </div>
                             <div>
                                 <span className="block text-[13px] sm:text-sm font-semibold text-slate-500 tracking-wider font-grotesk">비유동자산</span>
                                 <span className="text-base sm:text-lg font-bold text-slate-200 mt-0.5 font-grotesk block truncate">
-                                    {formatFullValue(stakedAssets)}
+                                    <KRW value={stakedAssets} />
                                 </span>
                             </div>
                             <div>
                                 <span className="block text-[13px] sm:text-sm font-semibold text-slate-500 tracking-wider font-grotesk">총 부채</span>
                                 <span className="text-base sm:text-lg font-bold text-rose-400 mt-0.5 font-grotesk block truncate">
-                                    {formatFullValue(liabilities)}
+                                    <KRW value={liabilities} />
                                 </span>
                             </div>
                         </div>
@@ -2401,11 +2416,133 @@ import 'firebase/compat/firestore';
             );
         };
 
+        // 순자산 = 숨기지 않은 자산 합계 − 숨기지 않은 부채(전세 제외) 합계
+        const calcMonthNetWorth = (monthData, meta) => {
+            if (!monthData) return null;
+            const assets = (monthData.assets || []).filter(a => !isItemHidden(a, 'assets', meta)).reduce((s, a) => s + (evaluateFormula(a.value) || 0), 0);
+            const loans = (monthData.loans || []).filter(l => normalizeCategory(l.category, 'loans') !== 'LEASE' && !isItemHidden(l, 'loans', meta)).reduce((s, l) => s + (evaluateFormula(l.amount) || 0), 0);
+            return assets - loans;
+        };
+
+        const DeltaLine = ({ label, diff, base }) => {
+            if (diff === null || diff === undefined) {
+                return <span className="text-slate-500"><span className="text-slate-400 mr-1.5">{label}</span>비교 데이터 없음</span>;
+            }
+            const rate = base ? (diff / Math.abs(base)) * 100 : null;
+            const color = diff > 0 ? 'text-emerald-400' : diff < 0 ? 'text-blue-400' : 'text-slate-400';
+            return (
+                <span className="whitespace-nowrap">
+                    <span className="text-slate-400 mr-1.5">{label}</span>
+                    <span className={`font-bold ${color}`}>
+                        {diff > 0 ? '▲ ' : diff < 0 ? '▼ ' : ''}<KRW value={diff} signed />
+                        {rate !== null && <span className="ml-1 font-semibold">({rate > 0 ? '+' : ''}{rate.toFixed(1)}%)</span>}
+                    </span>
+                </span>
+            );
+        };
+
+        // 순자산 히어로: 전월·전년 변화를 동시에 보여주고, 최근 13개월 추이를 스파크라인으로 표시
+        const NetWorthHeroCard = ({ netWorth, prevMonthNetWorth, prevYearNetWorth, totalAssets, liabilities, series }) => {
+            const points = series.filter(p => p.value !== null);
+            const W = 240, H = 72, PAD = 6;
+            let path = '', last = null;
+            if (points.length >= 2) {
+                const vals = points.map(p => p.value);
+                const min = Math.min(...vals), max = Math.max(...vals);
+                const range = max - min || 1;
+                const coords = points.map((p, i) => [
+                    PAD + (i / (points.length - 1)) * (W - PAD * 2),
+                    PAD + (1 - (p.value - min) / range) * (H - PAD * 2)
+                ]);
+                path = coords.map((c, i) => `${i === 0 ? 'M' : 'L'}${c[0].toFixed(1)} ${c[1].toFixed(1)}`).join(' ');
+                last = coords[coords.length - 1];
+            }
+            const momDiff = prevMonthNetWorth !== null ? netWorth - prevMonthNetWorth : null;
+            const yoyDiff = prevYearNetWorth !== null ? netWorth - prevYearNetWorth : null;
+            return (
+                <GlassCard className="p-6 h-full flex flex-col xl:flex-row xl:items-center gap-5 neon-border-cyan">
+                    <div className="flex-1 min-w-0 space-y-2">
+                        <div className="flex items-center gap-1.5">
+                            <div className="p-1 rounded bg-[#3182f6]/10 text-[#3182f6]"><Icons.Sparkles className="w-3.5 h-3.5" /></div>
+                            <span className="text-base font-bold text-slate-300">순자산</span>
+                            <span className="text-[12px] text-slate-500">자산 − 부채(전세 제외)</span>
+                        </div>
+                        <div className="text-4xl xl:text-5xl font-extrabold tracking-tight text-white font-grotesk truncate">
+                            <KRW value={netWorth} suffix="원" />
+                        </div>
+                        <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm font-grotesk">
+                            <DeltaLine label="전월 대비" diff={momDiff} base={prevMonthNetWorth} />
+                            <DeltaLine label="전년 대비" diff={yoyDiff} base={prevYearNetWorth} />
+                        </div>
+                        <div className="flex gap-4 text-[13px] text-slate-500 pt-1">
+                            <span>총자산 <KRW value={totalAssets} className="text-slate-300 font-semibold" /></span>
+                            <span>부채 <KRW value={liabilities} className="text-rose-400 font-semibold" /></span>
+                        </div>
+                    </div>
+                    {path && (
+                        <div className="xl:w-[240px] shrink-0">
+                            <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-[72px]" role="img" aria-label={`최근 ${points.length}개월 순자산 추이`}>
+                                <path d={path} fill="none" stroke="#3182f6" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+                                {last && <circle cx={last[0]} cy={last[1]} r="3.5" fill="#3182f6" />}
+                            </svg>
+                            <div className="flex justify-between text-[11px] text-slate-500 font-grotesk mt-1">
+                                <span>{points[0].month}</span><span>{points[points.length - 1].month}</span>
+                            </div>
+                        </div>
+                    )}
+                </GlassCard>
+            );
+        };
+
+        const DRIVER_LABELS = { SAVINGS: '예적금·현금', INVESTMENT: '주식·펀드', COIN: '가상자산', REAL_ESTATE: '부동산', PENSION: '연금' };
+
+        // 이번 달 순자산 변화 요인: 자산군별 증감 + 부채 증감(상환은 순자산에 +)
+        const NetWorthDriversCard = ({ drivers, total, hasPrev, prevMonth }) => {
+            const maxAbs = Math.max(1, ...drivers.map(d => Math.abs(d.value)));
+            return (
+                <GlassCard className="p-6 h-full flex flex-col">
+                    <div className="flex items-center justify-between mb-4">
+                        <div className="flex items-center gap-1.5">
+                            <div className="p-1 rounded bg-white/5 text-slate-400"><Icons.Activity className="w-3.5 h-3.5" /></div>
+                            <span className="text-base font-bold text-slate-300">이번 달 변화 요인</span>
+                        </div>
+                        {hasPrev && <span className="text-[12px] text-slate-500 font-grotesk">vs {prevMonth}</span>}
+                    </div>
+                    {!hasPrev ? (
+                        <p className="text-sm text-slate-500 my-auto">전월 데이터가 없어 비교할 수 없어요.</p>
+                    ) : (
+                        <>
+                            <div className="space-y-2.5 flex-1">
+                                {drivers.map(d => (
+                                    <div key={d.key} className="grid grid-cols-[84px_minmax(0,1fr)_76px] items-center gap-2 text-[13px]">
+                                        <span className="text-slate-400 truncate">{d.label}</span>
+                                        <div className="h-2.5 rounded-sm bg-white/5 overflow-hidden">
+                                            <div className={`h-full rounded-sm ${d.value > 0 ? 'bg-emerald-400/80' : 'bg-blue-400/80'}`} style={{ width: `${(Math.abs(d.value) / maxAbs) * 100}%` }} />
+                                        </div>
+                                        <span className={`text-right font-bold font-grotesk ${d.value > 0 ? 'text-emerald-400' : d.value < 0 ? 'text-blue-400' : 'text-slate-500'}`}>
+                                            {d.value === 0 ? '0' : <KRW value={d.value} signed />}
+                                        </span>
+                                    </div>
+                                ))}
+                            </div>
+                            <div className="border-t border-white/10 mt-4 pt-3 flex justify-between text-sm">
+                                <span className="text-slate-400">순자산 변화</span>
+                                <span className={`font-extrabold font-grotesk ${total > 0 ? 'text-emerald-400' : total < 0 ? 'text-blue-400' : 'text-slate-400'}`}>
+                                    {total === 0 ? '0' : <KRW value={total} signed />}
+                                </span>
+                            </div>
+                        </>
+                    )}
+                </GlassCard>
+            );
+        };
+
                 const Dashboard = ({ data = {}, onUpdate, viewDate: viewDateProp, setViewDate: setViewDateProp }) => {
             const safeData = data || {};
             // --- Card Drag & Drop Layout Order ---
             const DEFAULT_CARD_ORDER = [
-                'telemetry', 'net_worth', 'invest_profit',
+                'net_worth', 'net_worth_drivers',
+                'telemetry', 'invest_profit',
                 'asset_flow', 'financial_indicators',
                 'portfolio', 'yearly_ratio', 'loan_status',
                 'growth', 'cashflow', 'loan_trend',
@@ -2416,8 +2553,14 @@ import 'firebase/compat/firestore';
             const getValidCardOrder = (layout) => {
                 if (!layout || !Array.isArray(layout) || layout.length === 0) return DEFAULT_CARD_ORDER;
                 const validCards = layout.filter(id => DEFAULT_CARD_ORDER.includes(id));
-                const missingCards = DEFAULT_CARD_ORDER.filter(id => !validCards.includes(id));
-                return [...validCards, ...missingCards];
+                // 저장된 순서에 없는 새 카드는 맨 끝이 아니라 기본 순서상 바로 앞 카드 뒤에 끼워 넣습니다.
+                const result = [...validCards];
+                DEFAULT_CARD_ORDER.forEach((id, i) => {
+                    if (result.includes(id)) return;
+                    const prevId = DEFAULT_CARD_ORDER.slice(0, i).reverse().find(p => result.includes(p));
+                    result.splice(prevId ? result.indexOf(prevId) + 1 : 0, 0, id);
+                });
+                return result;
             };
 
             const [cardOrder, setCardOrder] = useState(() => {
@@ -2471,7 +2614,10 @@ import 'firebase/compat/firestore';
             const getCardColSpan = (cardId) => {
                 switch (cardId) {
                     case 'asset_flow':
+                    case 'net_worth':
                         return 'col-span-1 lg:col-span-4';
+                    case 'telemetry':
+                    case 'invest_profit':
                     case 'lifetime_earnings':
                     case 'memo':
                         return 'col-span-1 lg:col-span-3';
@@ -2575,6 +2721,27 @@ import 'firebase/compat/firestore';
             const liquidAssets = (currentData.assets || []).filter(a => normalizeCategory(a.category, 'assets') === 'SAVINGS' && !isItemHidden(a, 'assets', safeData.meta)).reduce((acc, cur) => acc + (evaluateFormula(cur.value) || 0), 0);
             const monthlyExpense = (currentData.budget || []).filter(b => normalizeCategory(b.category, 'budget') === 'EXPENSE' && !isItemHidden(b, 'budget', safeData.meta)).reduce((a,b) => a + (evaluateFormula(b.amount) || 0), 0);
             const emergencyIndex = monthlyExpense > 0 ? (liquidAssets / monthlyExpense).toFixed(1) : '∞';
+
+            // 순자산 히어로: viewDate까지 최근 13개월 순자산
+            const netWorthSeries = useMemo(() => {
+                const upto = allMonths.filter(m => m <= viewDate).slice(-13);
+                return upto.map(m => ({ month: m, value: calcMonthNetWorth(safeData[m], safeData.meta) }));
+            }, [safeData, viewDate]);
+
+            // 이번 달 변화 요인: 자산군별 증감 + 부채 감소분(순자산 기여)
+            const netWorthDrivers = useMemo(() => {
+                if (!prevMonthData) return { drivers: [], total: 0 };
+                const meta = safeData.meta;
+                const sumAssets = (md, cat) => (md.assets || []).filter(a => normalizeCategory(a.category, 'assets') === cat && !isItemHidden(a, 'assets', meta)).reduce((s, a) => s + (evaluateFormula(a.value) || 0), 0);
+                const sumDebt = (md) => (md.loans || []).filter(l => normalizeCategory(l.category, 'loans') !== 'LEASE' && !isItemHidden(l, 'loans', meta)).reduce((s, l) => s + (evaluateFormula(l.amount) || 0), 0);
+                const drivers = Object.keys(ASSET_CATEGORIES)
+                    .map(cat => ({ key: cat, label: DRIVER_LABELS[cat] || cat, value: sumAssets(currentData, cat) - sumAssets(prevMonthData, cat), cur: sumAssets(currentData, cat), prev: sumAssets(prevMonthData, cat) }))
+                    .filter(d => d.cur !== 0 || d.prev !== 0);
+                const debtChange = sumDebt(prevMonthData) - sumDebt(currentData);
+                drivers.push({ key: 'DEBT', label: debtChange >= 0 ? '부채 상환' : '부채 증가', value: debtChange });
+                drivers.sort((a, b) => Math.abs(b.value) - Math.abs(a.value));
+                return { drivers, total: drivers.reduce((s, d) => s + d.value, 0) };
+            }, [currentData, prevMonthData, safeData.meta]);
 
             const annualData = useMemo(() => {
                 const months = allMonths.filter(m => m.startsWith(viewYear));
@@ -2774,7 +2941,18 @@ import 'firebase/compat/firestore';
                             />
                         );
                     case 'net_worth':
-                        return renderScoreCard('net');
+                        return (
+                            <NetWorthHeroCard
+                                netWorth={netWorth}
+                                prevMonthNetWorth={prevMonthNetWorth}
+                                prevYearNetWorth={prevYearData ? prevNetWorth : null}
+                                totalAssets={totalAssets}
+                                liabilities={liabilitiesExclJeonse}
+                                series={netWorthSeries}
+                            />
+                        );
+                    case 'net_worth_drivers':
+                        return <NetWorthDriversCard drivers={netWorthDrivers.drivers} total={netWorthDrivers.total} hasPrev={!!prevMonthData} prevMonth={prevMonthDate} />;
                     case 'invest_profit':
                         return renderScoreCard('annual');
                     case 'asset_flow':
@@ -2897,7 +3075,7 @@ import 'firebase/compat/firestore';
                                                         <span className="font-bold text-slate-300 truncate" title={entry.name}>{entry.name}</span>
                                                     </div>
                                                     <div className="flex items-center gap-2 flex-shrink-0">
-                                                        <span className="font-bold text-slate-200">{formatCurrency(entry.value)}</span>
+                                                        <KRW value={entry.value} className="font-bold text-slate-200" />
                                                         <span className="text-slate-500 font-mono w-8 text-right">{((entry.value/totalAssets)*100).toFixed(0)}%</span>
                                                     </div>
                                                 </div>
@@ -3085,7 +3263,7 @@ import 'firebase/compat/firestore';
                                                         <span className="font-bold text-slate-300 truncate" title={entry.name}>{entry.name}</span>
                                                     </div>
                                                     <div className="flex items-center gap-2 flex-shrink-0">
-                                                        <span className="font-bold text-slate-200">{formatCurrency(entry.value)}</span>
+                                                        <KRW value={entry.value} className="font-bold text-slate-200" />
                                                         <span className="text-slate-500 font-mono w-8 text-right">{total > 0 ? ((entry.value/total)*100).toFixed(0) : 0}%</span>
                                                     </div>
                                                 </div>
@@ -3126,7 +3304,7 @@ import 'firebase/compat/firestore';
                                             <div className="absolute top-0 right-0 w-24 h-24 bg-cyan-400/10 rounded-full blur-2xl -translate-y-1/2 translate-x-1/2"></div>
                                             <div className="relative z-10">
                                                 <span className="text-[12px] font-bold uppercase tracking-wider opacity-60 font-grotesk">우리의 평생 소득</span>
-                                                <h3 className="text-2xl font-black tracking-tight font-grotesk mt-1">{formatCurrency(salaryGrandTotal)}</h3>
+                                                <h3 className="text-2xl font-black tracking-tight font-grotesk mt-1"><KRW value={salaryGrandTotal} suffix="원" /></h3>
                                             </div>
                                             <div className="relative z-10 mt-3">
                                                 <span className="text-[12px] font-bold bg-white/5 border border-white/10 px-3 py-1 rounded-full inline-flex items-center gap-1.5">
@@ -3143,7 +3321,7 @@ import 'firebase/compat/firestore';
                                                 <GlassCard key={it.id} className="p-4 flex flex-col justify-between min-h-[100px]">
                                                     <div>
                                                         <span className="text-[12px] font-bold text-slate-400 uppercase tracking-wider">{displayName}</span>
-                                                        <h4 className="text-2xl font-black text-white tracking-tight mt-1 font-grotesk">{formatCurrency(it.total)}</h4>
+                                                        <h4 className="text-2xl font-black text-white tracking-tight mt-1 font-grotesk"><KRW value={it.total} suffix="원" /></h4>
                                                     </div>
                                                     <div className="mt-2">
                                                         <div className={`text-[11px] font-bold ${lv.color} bg-white/5 border border-white/10 px-2 py-0.5 rounded inline-block font-grotesk`}>{lv.emoji} {lv.label}</div>

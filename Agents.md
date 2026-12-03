@@ -91,6 +91,9 @@ index.html  (단일 파일 SPA)
 | 컴포넌트 | 역할 |
 |---|---|
 | `Dashboard` | 메인 대시보드. 월 선택, 스코어카드, 자산 흐름 차트. |
+| `NetWorthHeroCard` | 순자산 히어로 카드. 전월·전년 변화 동시 표시 + 최근 13개월 스파크라인. |
+| `NetWorthDriversCard` | 이번 달 순자산 변화 요인(자산군별 증감 + 부채 상환/증가). |
+| `KRW` | 요약 화면용 금액 표시 컴포넌트. 억·만 표기, 마우스 오버 시 정확한 금액. |
 | `CompactScoreCard` | 총 자산·순자산·부채·투자 카드. **YoY ↔ MoM 비교 토글** 지원. |
 | `CombinedAssetTelemetry` | 총 보유자산 대형 카드. YoY/MoM 토글 + 절대 금액 차이 표시. |
 | `GenericSpreadsheet` | 자산·예산·대출·주식손익 데이터를 엑셀형 테이블로 편집. |
@@ -133,7 +136,8 @@ chartZoom: '1Y' | '3Y' | '5Y' | 'ALL'   ← Dashboard useState
 | 함수 | 설명 |
 |---|---|
 | `evaluateFormula(val)` | `"=100+200"` 같은 수식 문자열을 숫자로 평가 |
-| `formatCurrency(val)` | `₩ 1,234만` 형식으로 포맷 |
+| `formatCurrency(val)` | 원 단위 전체 자릿수(`134,600,000`). 시트·툴팁·계산기 등 정확한 값이 필요한 곳에 사용 |
+| `formatKoreanAmount(val)` | 억·만 표기(`1억 3,460만`). 요약 카드에는 `<KRW value={...} />`로 사용 |
 | `formatNumberWithCommas(val)` | 천 단위 쉼표 포맷 |
 | `getPreviousMonth(ym)` | 전월 키 반환 (YoY에 사용 금지) |
 | `normalizeCategory(cat, type)` | 다양한 카테고리 문자열을 표준 키로 정규화 |
@@ -207,5 +211,6 @@ our-vault/
 | 2026-08-13 | 자산 흐름 차트 기간 줌 (1Y/3Y/5Y/ALL) 추가 |
 | 2026-08-13 | **버그 수정**: YoY 계산에 `getPreviousMonth`(전월) 사용하던 문제를 전년 동월로 수정 |
 | 2026-12-01 | **투자(Portfolio) 탭 제거**: `InvestmentPortfolio` 및 관련 컴포넌트, `Portfolio_Raw` 시트 연동, 환율 API 호출 삭제 |
+| 2026-12-03 | **대시보드 UI 개선**: 억·만 금액 표기(`KRW`), 순자산 히어로 카드, 이번 달 변화 요인 카드 추가. 상단 카드 기본 순서 변경 |
 | 2026-12-03 | **부동산 탭 제거**: 좌측 메뉴 `부동산`, `RealEstateSheet`, `safeData.realEstate` 배열 합산 로직 삭제 (`REAL_ESTATE` 자산 카테고리는 유지) |
 | 2026-12-01 | **프로젝트 정리**: 레거시 HTML 백업, 마이그레이션 패치, 실험 파일, scratch/, .idx/, .vscode/, floorplan.html, .DS_Store 삭제 |
