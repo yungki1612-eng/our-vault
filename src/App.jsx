@@ -145,9 +145,11 @@ import 'firebase/compat/firestore';
             }
         }
 
+        // Intl.NumberFormat 생성 비용이 커서 하나만 만들어 재사용합니다.
+        const KRW_NUMBER_FORMAT = new Intl.NumberFormat('ko-KR', { style: 'decimal', maximumFractionDigits: 0 });
         const formatCurrency = (value) => {
             if (typeof value !== 'number' || isNaN(value)) return '0';
-            return new Intl.NumberFormat('ko-KR', { style: 'decimal', maximumFractionDigits: 0 }).format(value);
+            return KRW_NUMBER_FORMAT.format(value);
         };
 
         const formatNumberWithCommas = (value) => {
@@ -155,15 +157,26 @@ import 'firebase/compat/firestore';
             return String(value).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
         };
 
-        const evaluateFormula = (val) => {
-            if (typeof val === 'number') return val;
-            if (typeof val !== 'string' || !val) return 0;
+        // 같은 문자열 수식은 결과가 항상 같으므로 캐시해 매 렌더마다 Function()으로 다시 평가하지 않습니다.
+        const FORMULA_CACHE = new Map();
+        const FORMULA_CACHE_LIMIT = 5000;
+        const computeFormula = (val) => {
             try {
                 const cleanExpr = val.replace(/,/g, '').replace(/^=/, '');
                 if (!isNaN(cleanExpr) && cleanExpr.trim() !== '') return parseFloat(cleanExpr) || 0;
                 const result = Function(`'use strict'; return (${cleanExpr})`)();
                 return typeof result === 'number' ? result : 0;
             } catch (e) { return 0; }
+        };
+        const evaluateFormula = (val) => {
+            if (typeof val === 'number') return val;
+            if (typeof val !== 'string' || !val) return 0;
+            const cached = FORMULA_CACHE.get(val);
+            if (cached !== undefined) return cached;
+            const result = computeFormula(val);
+            if (FORMULA_CACHE.size >= FORMULA_CACHE_LIMIT) FORMULA_CACHE.clear();
+            FORMULA_CACHE.set(val, result);
+            return result;
         };
 
         const getPreviousMonth = (ym) => {
@@ -4137,6 +4150,11 @@ import 'firebase/compat/firestore';
         };
 
         const migrateStockProfitData = (data) => {
+            // 대부분의 경우 이전 형식 항목이 없으므로, 전체 깊은 복사 전에 먼저 확인합니다.
+            const needsMigration = Object.keys(data || {}).some(month =>
+                isMonthKey(month) && Array.isArray(data[month]?.stockProfit) &&
+                data[month].stockProfit.some(item => item.category !== 'DIVIDEND' && item.category !== 'STOCK_PROFIT'));
+            if (!needsMigration) return { newData: data, migrated: false };
             let migrated = false;
             const newData = JSON.parse(JSON.stringify(data));
             
@@ -4228,7 +4246,20 @@ import 'firebase/compat/firestore';
                     setLastUpdated(Date.now());
                 }
             }, [financialData]);
-            useEffect(() => { localStorage.setItem('financialData', JSON.stringify(financialData)); }, [financialData]);
+            // 입력할 때마다 전체 데이터를 직렬화하지 않도록 잠시 모았다가 저장하고, 페이지를 떠날 때는 즉시 저장합니다.
+            const financialDataRef = useRef(financialData);
+            financialDataRef.current = financialData;
+            useEffect(() => {
+                const timeoutId = setTimeout(() => localStorage.setItem('financialData', JSON.stringify(financialData)), 300);
+                return () => clearTimeout(timeoutId);
+            }, [financialData]);
+            useEffect(() => {
+                const flush = () => { try { localStorage.setItem('financialData', JSON.stringify(financialDataRef.current)); } catch (e) { console.error(e); } };
+                const onVisibility = () => { if (document.visibilityState === 'hidden') flush(); };
+                window.addEventListener('pagehide', flush);
+                document.addEventListener('visibilitychange', onVisibility);
+                return () => { window.removeEventListener('pagehide', flush); document.removeEventListener('visibilitychange', onVisibility); };
+            }, []);
             useEffect(() => { if (!auth) return; const initAuth = async () => { if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) await auth.signInWithCustomToken(__initial_auth_token); else await auth.signInAnonymously(); }; initAuth(); const unsubscribe = auth.onAuthStateChanged(setUser); return () => unsubscribe(); }, []);
             useEffect(() => { if (!user || !db) return; localStorage.setItem('fm_sync_id', syncId); const docRef = db.doc(`artifacts/${appId}/public/data/financial_sheets/${syncId}`); const unsubscribe = docRef.onSnapshot((docSnap) => { if (docSnap.exists) { const cloudData = docSnap.data(); setFinancialData(prev => { if (JSON.stringify(prev) !== JSON.stringify(cloudData)) return cloudData; return prev; }); setLastUpdated(Date.now()); } }); return () => unsubscribe(); }, [user, syncId]);
             useEffect(() => { if (!user || !db) return; setIsSyncing(true); const timeoutId = setTimeout(async () => { try { await db.doc(`artifacts/${appId}/public/data/financial_sheets/${syncId}`).set(financialData); setIsSyncing(false); } catch (err) { console.error(err); } }, 1500); return () => clearTimeout(timeoutId); }, [financialData, user, syncId]);
