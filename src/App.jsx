@@ -254,12 +254,21 @@ import 'firebase/compat/firestore';
             return data;
         };
 
+        // 차트·자산군 공용 팔레트: 채도를 낮춘 차분한 톤 (라이트/다크 모두에서 읽히는 중간 명도)
+        const CHART_COLORS = {
+            slate: '#5E81AC', clay: '#CC7A57', sand: '#C9A45C', sage: '#6F9F86',
+            mauve: '#9A82B5', rose: '#C7676B', teal: '#5D9A9A', stone: '#8C8A83',
+        };
+        // 상태(양호/주의/위험) 색: 신호등 원색 대신 차분한 톤
+        const STATUS_COLORS = { good: '#4E9A6E', warn: '#C9963F', bad: '#C7676B' };
+        const CHART_SERIES = [CHART_COLORS.rose, CHART_COLORS.slate, CHART_COLORS.clay, CHART_COLORS.sage, CHART_COLORS.sand, CHART_COLORS.mauve, CHART_COLORS.teal, CHART_COLORS.stone];
+
         const ASSET_CATEGORIES = {
-            SAVINGS:       { label: '예적금·현금', en: 'Savings',   color: '#3B82F6', bg: 'bg-blue-500/10',    text: 'text-blue-400' }, 
-            INVESTMENT:    { label: '주식·펀드', en: 'Stocks',     color: '#8B5CF6', bg: 'bg-violet-500/10',  text: 'text-violet-400' }, 
-            COIN:          { label: '가상자산', en: 'Crypto',     color: '#F59E0B', bg: 'bg-amber-500/10',   text: 'text-amber-400' }, 
-            REAL_ESTATE:   { label: '부동산', en: 'Real Estate',   color: '#10B981', bg: 'bg-emerald-500/10', text: 'text-emerald-400' }, 
-            PENSION:       { label: '연금', en: 'Pension',     color: '#EC4899', bg: 'bg-pink-500/10',    text: 'text-pink-400' }  
+            SAVINGS:       { label: '예적금·현금', en: 'Savings',   color: CHART_COLORS.slate, bg: 'bg-blue-500/10',    text: 'text-blue-400' }, 
+            INVESTMENT:    { label: '주식·펀드', en: 'Stocks',     color: CHART_COLORS.clay, bg: 'bg-violet-500/10',  text: 'text-violet-400' }, 
+            COIN:          { label: '가상자산', en: 'Crypto',     color: CHART_COLORS.sand, bg: 'bg-amber-500/10',   text: 'text-amber-400' }, 
+            REAL_ESTATE:   { label: '부동산', en: 'Real Estate',   color: CHART_COLORS.sage, bg: 'bg-emerald-500/10', text: 'text-emerald-400' }, 
+            PENSION:       { label: '연금', en: 'Pension',     color: CHART_COLORS.mauve, bg: 'bg-pink-500/10',    text: 'text-pink-400' }  
         };
 
         const BUDGET_CATEGORIES = {
@@ -271,8 +280,8 @@ import 'firebase/compat/firestore';
 
         // Stock Profit Categories (Category 1)
         const STOCK_PROFIT_CATEGORIES = {
-            DIVIDEND:     { label: '배당금', en: 'Dividend',   color: '#10B981', bg: 'bg-emerald-500/10',  text: 'text-emerald-400' },
-            STOCK_PROFIT: { label: '주식손익', en: 'Stock Profit', color: '#6366F1', bg: 'bg-indigo-500/10',   text: 'text-indigo-400' },
+            DIVIDEND:     { label: '배당금', en: 'Dividend',   color: CHART_COLORS.sage, bg: 'bg-emerald-500/10',  text: 'text-emerald-400' },
+            STOCK_PROFIT: { label: '주식손익', en: 'Stock Profit', color: CHART_COLORS.slate, bg: 'bg-indigo-500/10',   text: 'text-indigo-400' },
         };
 
         const LOAN_CATEGORIES = {
@@ -2111,13 +2120,13 @@ import 'firebase/compat/firestore';
             const [editValue, setEditValue] = useState('');
 
             const allocationPlan = [
-                { label: '주식', color: '#1b64da', bgColor: 'bg-indigo-500/10', textColor: 'text-indigo-400', borderColor: 'border-indigo-500/20',
+                { label: '주식', color: CHART_COLORS.clay, bgColor: 'bg-indigo-500/10', textColor: 'text-indigo-400', borderColor: 'border-indigo-500/20',
                   getActual: (budget) => budget.filter(b => normalizeCategory(b.category, 'budget') === 'INVEST' && !isItemHidden(b, 'budget', data.meta) && b.name && (b.name.trim() === '주식' || b.name.trim() === 'ISA' || b.name.trim().includes('주식') || b.name.trim().includes('ISA'))).reduce((a,b) => a + (evaluateFormula(b.amount) || 0), 0) },
-                { label: '가상자산', color: '#f59e0b', bgColor: 'bg-amber-500/10', textColor: 'text-amber-400', borderColor: 'border-amber-500/20',
+                { label: '가상자산', color: CHART_COLORS.sand, bgColor: 'bg-amber-500/10', textColor: 'text-amber-400', borderColor: 'border-amber-500/20',
                   getActual: (budget) => budget.filter(b => normalizeCategory(b.category, 'budget') === 'INVEST' && !isItemHidden(b, 'budget', data.meta) && b.name && b.name.trim() === '가상자산').reduce((a,b) => a + (evaluateFormula(b.amount) || 0), 0) },
-                { label: '대출 상환', color: '#f43f5e', bgColor: 'bg-rose-500/10', textColor: 'text-rose-400', borderColor: 'border-rose-500/20',
+                { label: '대출 상환', color: CHART_COLORS.rose, bgColor: 'bg-rose-500/10', textColor: 'text-rose-400', borderColor: 'border-rose-500/20',
                   getActual: (budget) => budget.filter(b => normalizeCategory(b.category, 'budget') === 'EXPENSE' && !isItemHidden(b, 'budget', data.meta) && b.name && b.name.trim() === '대출이자/상환' && (b.category2||'').trim() === 'Joint').reduce((a,b) => a + (evaluateFormula(b.amount) || 0), 0) },
-                { label: '신용카드', isLimit: true, color: '#3182f6', bgColor: 'bg-cyan-500/10', textColor: 'text-cyan-400', borderColor: 'border-cyan-500/20',
+                { label: '신용카드', isLimit: true, color: CHART_COLORS.slate, bgColor: 'bg-cyan-500/10', textColor: 'text-cyan-400', borderColor: 'border-cyan-500/20',
                   getActual: (budget) => budget.filter(b => normalizeCategory(b.category, 'budget') === 'EXPENSE' && !isItemHidden(b, 'budget', data.meta) && b.name && b.name.trim() === '신용카드').reduce((a,b) => a + (evaluateFormula(b.amount) || 0), 0) },
             ].map(p => ({ ...p, targetRatio: getTarget(p.label) }));
 
@@ -2346,10 +2355,10 @@ import 'firebase/compat/firestore';
             }, [year, data]);
             const rest = stats.totalIncome - stats.totalExpense - stats.totalSaving - stats.totalInvest;
             const items = [
-                { label: '지출', value: stats.totalExpense, color: '#fb7185' },
-                { label: '저축', value: stats.totalSaving, color: '#34d399' },
-                { label: '투자', value: stats.totalInvest, color: '#818cf8' },
-                ...(rest > 0 ? [{ label: '남은 돈', value: rest, color: '#475569' }] : []),
+                { label: '지출', value: stats.totalExpense, color: CHART_COLORS.rose },
+                { label: '저축', value: stats.totalSaving, color: CHART_COLORS.sage },
+                { label: '투자', value: stats.totalInvest, color: CHART_COLORS.mauve },
+                ...(rest > 0 ? [{ label: '남은 돈', value: rest, color: CHART_COLORS.stone }] : []),
             ];
             const base = Math.max(stats.totalIncome, items.reduce((s, i) => s + i.value, 0)) || 1;
             const pct = (v) => stats.totalIncome > 0 ? (v / stats.totalIncome) * 100 : 0;
@@ -2526,8 +2535,8 @@ import 'firebase/compat/firestore';
                     {path && (
                         <div className="xl:w-[240px] shrink-0">
                             <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-[72px]" role="img" aria-label={`최근 ${points.length}개월 순자산 추이`}>
-                                <path d={path} fill="none" stroke="#3182f6" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
-                                {last && <circle cx={last[0]} cy={last[1]} r="3.5" fill="#3182f6" />}
+                                <path d={path} fill="none" stroke={CHART_COLORS.clay} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+                                {last && <circle cx={last[0]} cy={last[1]} r="3.5" fill={CHART_COLORS.clay} />}
                             </svg>
                             <div className="flex justify-between text-[11px] text-slate-500 font-grotesk mt-1">
                                 <span>{points[0].month}</span><span>{points[points.length - 1].month}</span>
@@ -2950,7 +2959,7 @@ import 'firebase/compat/firestore';
                 });
             });
             const allLoanNames = Array.from(allLoanNamesSet);
-            const loanColors = ['#e42939', '#1b64da', '#3182f6', '#10b981', '#f59e0b', '#ef4444', '#4e5968', '#14b8a6', '#f43f5e', '#84cc16'];
+            const loanColors = CHART_SERIES;
             const loanColorMap = {};
             allLoanNames.forEach((name, i) => loanColorMap[name] = loanColors[i % loanColors.length]);
 
@@ -3125,12 +3134,12 @@ import 'firebase/compat/firestore';
                                         })()}>
                                             <defs>
                                                 <linearGradient id="colorTotal" x1="0" y1="0" x2="0" y2="1">
-                                                    <stop offset="5%" stopColor="#3182f6" stopOpacity={0.22}/>
-                                                    <stop offset="95%" stopColor="#3182f6" stopOpacity={0}/>
+                                                    <stop offset="5%" stopColor={CHART_COLORS.slate} stopOpacity={0.2}/>
+                                                    <stop offset="95%" stopColor={CHART_COLORS.slate} stopOpacity={0}/>
                                                 </linearGradient>
                                                 <linearGradient id="colorNet" x1="0" y1="0" x2="0" y2="1">
-                                                    <stop offset="5%" stopColor="#10b981" stopOpacity={0.16}/>
-                                                    <stop offset="95%" stopColor="#10b981" stopOpacity={0}/>
+                                                    <stop offset="5%" stopColor={CHART_COLORS.clay} stopOpacity={0.14}/>
+                                                    <stop offset="95%" stopColor={CHART_COLORS.clay} stopOpacity={0}/>
                                                 </linearGradient>
                                             </defs>
                                             <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(255, 255, 255, 0.05)" />
@@ -3138,9 +3147,9 @@ import 'firebase/compat/firestore';
                                             <YAxis yAxisId="left" fontSize={10} width={50} stroke="#64748b" tickFormatter={formatAxisKRW} axisLine={false} tickLine={false} />
                                             <YAxis yAxisId="right" orientation="right" fontSize={10} width={36} stroke="#64748b" unit="%" domain={[0, (max) => Math.max(40, Math.ceil((max || 0) / 20) * 20)]} tickCount={5} allowDecimals={false} axisLine={false} tickLine={false} />
                                             <RechartsTooltip formatter={(val, name) => String(name).startsWith('부채비율') ? `${val}%` : formatCurrency(val)} contentStyle={{ background: '#ffffff', border: '1px solid #e5e8eb', borderRadius: '12px', boxShadow: 'none', color: '#191f28' }} />
-                                            <Area yAxisId="left" type="monotone" dataKey="assets" name="총 자산" stroke="#3182f6" strokeWidth={2} fill="url(#colorTotal)" />
-                                            <Line yAxisId="left" type="monotone" dataKey="netWorth" name="순자산" stroke="#10b981" strokeWidth={2.5} dot={false} />
-                                            <Line yAxisId="right" type="monotone" dataKey="debtRatio" name="부채비율 (우축, %)" stroke="#e42939" strokeWidth={1.5} strokeDasharray="4 4" dot={false} />
+                                            <Area yAxisId="left" type="monotone" dataKey="assets" name="총 자산" stroke={CHART_COLORS.slate} strokeWidth={2} fill="url(#colorTotal)" />
+                                            <Line yAxisId="left" type="monotone" dataKey="netWorth" name="순자산" stroke={CHART_COLORS.clay} strokeWidth={2.5} dot={false} />
+                                            <Line yAxisId="right" type="monotone" dataKey="debtRatio" name="부채비율 (우축, %)" stroke={CHART_COLORS.rose} strokeWidth={1.5} strokeDasharray="4 4" dot={false} />
                                             <Legend iconType="circle" wrapperStyle={{ fontSize: '11px', paddingTop: '6px' }} />
                                         </ComposedChart>
                                     </ResponsiveContainer>
@@ -3183,10 +3192,10 @@ import 'firebase/compat/firestore';
                                             <YAxis fontSize={10} width={50} stroke="#64748b" tickFormatter={formatAxisKRW} axisLine={false} tickLine={false} />
                                             <RechartsTooltip cursor={{fill: 'rgba(255, 255, 255, 0.05)'}} formatter={(val) => formatCurrency(val)} contentStyle={{ background: 'rgba(15, 16, 32, 0.95)', border: '1px solid rgba(255, 255, 255, 0.1)', borderRadius: '12px', padding: '8px 12px', boxShadow: '0 8px 32px rgba(0,0,0,0.4)', color: '#f8fafc' }} itemStyle={{ fontSize: '11px', padding: 0 }} labelStyle={{ fontSize: '11px', marginBottom: '4px', color: '#94a3b8', fontWeight: 600 }} />
                                             <Legend wrapperStyle={{fontSize:'10px'}} />
-                                            <Bar dataKey="income" name="수입" fill="#38bdf8" radius={[3,3,0,0]} barSize={7} />
-                                            <Bar dataKey="expenses" name="지출" stackId="out" fill="#f43f5e" barSize={7} />
-                                            <Bar dataKey="savings" name="저축" stackId="out" fill="#10b981" barSize={7} />
-                                            <Bar dataKey="investment" name="투자" stackId="out" fill="#8b5cf6" radius={[3,3,0,0]} barSize={7} />
+                                            <Bar dataKey="income" name="수입" fill={CHART_COLORS.slate} radius={[3,3,0,0]} barSize={7} />
+                                            <Bar dataKey="expenses" name="지출" stackId="out" fill={CHART_COLORS.rose} barSize={7} />
+                                            <Bar dataKey="savings" name="저축" stackId="out" fill={CHART_COLORS.sage} barSize={7} />
+                                            <Bar dataKey="investment" name="투자" stackId="out" fill={CHART_COLORS.mauve} radius={[3,3,0,0]} barSize={7} />
                                         </BarChart>
                                     </ResponsiveContainer>
                                 </div>
@@ -3258,7 +3267,7 @@ import 'firebase/compat/firestore';
                             ];
 
                             const totalScore = Math.round(radarData.reduce((s, d) => s + d.curr, 0) / radarData.length);
-                            const scoreColor = totalScore >= 70 ? '#10b981' : totalScore >= 40 ? '#f59e0b' : '#e42939';
+                            const scoreColor = totalScore >= 70 ? STATUS_COLORS.good : totalScore >= 40 ? STATUS_COLORS.warn : STATUS_COLORS.bad;
                             const scoreLabel = totalScore >= 70 ? '양호' : totalScore >= 40 ? '주의' : '위험';
 
                             return (
@@ -3281,7 +3290,7 @@ import 'firebase/compat/firestore';
                                         </div>
                                         {radarData.map((item, i) => {
                                             const diff = item.curr - item.prev;
-                                            const barColor = item.curr >= 70 ? '#10b981' : item.curr >= 40 ? '#f59e0b' : '#e42939';
+                                            const barColor = item.curr >= 70 ? STATUS_COLORS.good : item.curr >= 40 ? STATUS_COLORS.warn : STATUS_COLORS.bad;
                                             return (
                                                 <div key={i} className="space-y-1.5">
                                                     <div className="flex items-baseline justify-between gap-2">
@@ -3400,8 +3409,8 @@ import 'firebase/compat/firestore';
                                                     <YAxis fontSize={11} width={50} stroke="#64748b" tickFormatter={formatAxisKRW} axisLine={false} tickLine={false} />
                                                     <RechartsTooltip formatter={(val) => formatCurrency(val)} contentStyle={{ background: '#ffffff', border: '1px solid #e5e8eb', borderRadius: '12px', boxShadow: 'none', color: '#191f28' }} />
                                                     <Legend iconType="circle" wrapperStyle={{ fontSize: '11px' }} />
-                                                    <Line type="monotone" dataKey="Yungki" name="Yungki" stroke="#3182f6" strokeWidth={3} dot={{r: 3, strokeWidth: 1.5, fill: '#ffffff'}} activeDot={{r: 6, strokeWidth: 0}} />
-                                                    <Line type="monotone" dataKey="Sua" name="Sua" stroke="#8b95a1" strokeWidth={3} dot={{r: 3, strokeWidth: 1.5, fill: '#ffffff'}} activeDot={{r: 6, strokeWidth: 0}} />
+                                                    <Line type="monotone" dataKey="Yungki" name="Yungki" stroke={CHART_COLORS.slate} strokeWidth={3} dot={{r: 3, strokeWidth: 1.5, fill: '#ffffff'}} activeDot={{r: 6, strokeWidth: 0}} />
+                                                    <Line type="monotone" dataKey="Sua" name="Sua" stroke={CHART_COLORS.clay} strokeWidth={3} dot={{r: 3, strokeWidth: 1.5, fill: '#ffffff'}} activeDot={{r: 6, strokeWidth: 0}} />
                                                 </LineChart>
                                             </ResponsiveContainer>
                                         </div>
@@ -3638,7 +3647,7 @@ import 'firebase/compat/firestore';
                                 nodeWidth={10} 
                                 nodePadding={20} 
                                 margin={{ left: 100, right: 100, top: 10, bottom: 10 }} 
-                                link={{ stroke: '#00f2fe', strokeOpacity: 0.15 }} 
+                                link={{ stroke: CHART_COLORS.stone, strokeOpacity: 0.25 }} 
                                 node={<CustomNode />}
                                 iterations={64}
                                 style={{ cursor: 'pointer' }}
@@ -4307,8 +4316,8 @@ import 'firebase/compat/firestore';
                                             contentStyle={{ background: '#ffffff', border: '1px solid #e5e8eb', borderRadius: '12px', boxShadow: 'none', color: '#191f28' }}
                                         />
                                         <Legend iconType="circle" wrapperStyle={{ fontSize: '10px', paddingTop: '20px' }} />
-                                        <Bar dataKey="Principal" stackId="a" fill="#6366f1" radius={[0, 0, 0, 0]} />
-                                        <Bar dataKey="Interest" stackId="a" fill="#f43f5e" radius={[4, 4, 0, 0]} />
+                                        <Bar dataKey="Principal" stackId="a" fill={CHART_COLORS.slate} radius={[0, 0, 0, 0]} />
+                                        <Bar dataKey="Interest" stackId="a" fill={CHART_COLORS.rose} radius={[4, 4, 0, 0]} />
                                     </BarChart>
                                 </ResponsiveContainer>
                             </div>
@@ -4337,7 +4346,7 @@ import 'firebase/compat/firestore';
                 return point;
             }), [data, months]);
 
-            const colors = ['#e42939', '#1b64da', '#3182f6', '#10b981', '#f59e0b', '#8b95a1', '#4e5968'];
+            const colors = CHART_SERIES;
 
             return (
                 <GlassCard className="p-6 h-full">
