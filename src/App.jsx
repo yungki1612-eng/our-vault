@@ -2371,7 +2371,7 @@ import 'firebase/compat/firestore';
                     <div className="flex h-2.5 rounded overflow-hidden bg-white/5">
                         {items.map((it, i) => <div key={i} style={{ width: `${(it.value / base) * 100}%`, backgroundColor: it.color }} title={`${it.label} ${pct(it.value).toFixed(1)}%`} />)}
                     </div>
-                    <div className="space-y-2">
+                    <div className="flex-1 flex flex-col justify-around gap-2">
                         {items.map((it, i) => (
                             <div key={i} className="grid grid-cols-[minmax(0,1fr)_auto_52px] items-center gap-3 text-[13px]">
                                 <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-sm" style={{ backgroundColor: it.color }} /><span className="text-slate-300 font-semibold">{it.label}</span></span>
@@ -2380,7 +2380,19 @@ import 'firebase/compat/firestore';
                             </div>
                         ))}
                     </div>
-                    {rest < 0 && <p className="text-[11px] text-amber-400 mt-auto">지출·저축·투자 합계가 수입보다 <KRW value={-rest} /> 많아요.</p>}
+                    {rest < 0 && <p className="text-[11px] text-amber-400">지출·저축·투자 합계가 수입보다 <KRW value={-rest} /> 많아요.</p>}
+                    {stats.monthCount > 0 && stats.totalIncome > 0 && (
+                        <div className="grid grid-cols-2 gap-3 border-t border-white/10 pt-3 text-[12px]">
+                            <div className="min-w-0">
+                                <div className="text-slate-500">월평균 수입</div>
+                                <KRW value={stats.totalIncome / stats.monthCount} className="text-slate-200 font-bold text-[13px]" />
+                            </div>
+                            <div className="min-w-0 text-right">
+                                <div className="text-slate-500">적립률 <span className="text-slate-600">(저축+투자)</span></div>
+                                <span className="text-slate-200 font-bold font-grotesk text-[13px] tabular-nums">{pct(stats.totalSaving + stats.totalInvest).toFixed(1)}%</span>
+                            </div>
+                        </div>
+                    )}
                 </div>
             );
             return isWrapped ? content : (
@@ -2467,7 +2479,7 @@ import 'firebase/compat/firestore';
                         <p className="text-sm text-slate-500 my-auto">전월 데이터가 없어 비교할 수 없어요.</p>
                     ) : (
                         <>
-                            <div className="space-y-2.5 flex-1">
+                            <div className="flex-1 flex flex-col justify-around gap-2.5">
                                 {drivers.map(d => (
                                     <div key={d.key} className="grid grid-cols-[84px_minmax(0,1fr)_76px] items-center gap-2 text-[13px]">
                                         <span className="text-slate-400 truncate">{d.label}</span>
@@ -2511,7 +2523,7 @@ import 'firebase/compat/firestore';
                             <div key={it.key} style={{ width: `${(it.value / total) * 100}%`, backgroundColor: it.color }} title={`${it.label} ${((it.value / total) * 100).toFixed(1)}%`} />
                         ))}
                     </div>
-                    <div className="grid grid-cols-[minmax(0,1fr)_auto_44px_64px] items-center gap-x-3 gap-y-2 text-[13px]">
+                    <div className="flex-1 grid grid-cols-[minmax(0,1fr)_auto_44px_64px] items-center content-around gap-x-3 gap-y-2 text-[13px]">
                         <span className="text-[11px] text-slate-500">자산군</span>
                         <span className="text-[11px] text-slate-500 text-right">금액</span>
                         <span className="text-[11px] text-slate-500 text-right">현재</span>
@@ -3066,7 +3078,7 @@ import 'firebase/compat/firestore';
                         );
                     case 'growth':
                         return (
-                            <CollapsibleCard title="자산군별 성장" icon={Icons.Activity} className="h-full min-h-[256px]">
+                            <CollapsibleCard title="자산군별 성장" icon={Icons.Activity} className="h-full min-h-[240px]">
                                 <div className="h-full">
                                     <ResponsiveContainer width="100%" height="100%">
                                         <LineChart data={assetGrowthData}>
@@ -3085,7 +3097,7 @@ import 'firebase/compat/firestore';
                         );
                     case 'cashflow':
                         return (
-                            <CollapsibleCard title="현금흐름 내역" icon={Icons.Banknote} className="h-full min-h-[256px]">
+                            <CollapsibleCard title="현금흐름 내역" icon={Icons.Banknote} className="h-full min-h-[240px]">
                                 <div className="h-full">
                                     <ResponsiveContainer width="100%" height="100%">
                                         <BarChart data={cashFlowData} barGap={2} barCategoryGap="20%">
@@ -3176,7 +3188,7 @@ import 'firebase/compat/firestore';
                                 <CollapsibleCard
                                     title="재무건전성"
                                     icon={Icons.Activity}
-                                    className="h-full min-h-[320px]"
+                                    className="h-full"
                                     headerExtra={
                                         <div className="flex items-center gap-2">
                                             <span className="text-[11px] font-bold px-2 py-0.5 rounded-full border" style={{ color: scoreColor, borderColor: scoreColor + '55', background: scoreColor + '15' }}>{scoreLabel}</span>
@@ -3242,7 +3254,7 @@ import 'firebase/compat/firestore';
                     }
                     case 'loan_trend':
                         return (
-                            <CollapsibleCard title="대출 추이 (12개월)" icon={Icons.TrendingDown} className="h-full min-h-[256px]">
+                            <CollapsibleCard title="대출 추이 (12개월)" icon={Icons.TrendingDown} className="h-full min-h-[240px]">
                                 <div className="h-full">
                                     <ResponsiveContainer width="100%" height="100%">
                                         <LineChart data={loanTrendData}>
@@ -3263,47 +3275,38 @@ import 'firebase/compat/firestore';
                     case 'lifetime_earnings':
                         return (
                             <CollapsibleCard title="평생 소득 & 이력" icon={Icons.TrendingUp} initialOpen={true} className="h-full">
-                                <div className="flex flex-col gap-4">
-                                    {/* Top Row: 3 stat cards */}
-                                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                                        {/* 우리 소득 합계 */}
-                                        <div className="bg-gradient-to-br from-cyan-950/60 to-fuchsia-950/60 border border-white/10 rounded-2xl p-4 text-white shadow-xl relative overflow-hidden flex flex-col justify-between min-h-[100px]">
-                                            <div className="absolute top-0 right-0 w-24 h-24 bg-cyan-400/10 rounded-full blur-2xl -translate-y-1/2 translate-x-1/2"></div>
-                                            <div className="relative z-10">
-                                                <span className="text-[12px] font-bold uppercase tracking-wider opacity-60 font-grotesk">우리의 평생 소득</span>
-                                                <h3 className="text-2xl font-black tracking-tight font-grotesk mt-1"><KRW value={salaryGrandTotal} suffix="원" /></h3>
-                                            </div>
-                                            <div className="relative z-10 mt-3">
-                                                <span className="text-[12px] font-bold bg-white/5 border border-white/10 px-3 py-1 rounded-full inline-flex items-center gap-1.5">
-                                                    <span>{salaryMainLevel.emoji}</span>
-                                                    <span className="font-grotesk">{salaryMainLevel.label}</span>
-                                                </span>
-                                            </div>
+                                <div className="grid grid-cols-1 lg:grid-cols-[240px_minmax(0,1fr)] gap-5 h-full">
+                                    {/* 왼쪽: 소득 요약 */}
+                                    <div className="flex flex-col gap-3 min-w-0">
+                                        <div className="rounded-xl bg-white/5 border border-white/10 p-4">
+                                            <span className="text-[12px] font-bold text-slate-400">우리의 평생 소득</span>
+                                            <div className="text-2xl font-black tracking-tight font-grotesk mt-1 text-white truncate"><KRW value={salaryGrandTotal} suffix="원" /></div>
+                                            <span className="mt-2 text-[11px] font-bold bg-white/5 border border-white/10 px-2 py-0.5 rounded-full inline-flex items-center gap-1">
+                                                <span>{salaryMainLevel.emoji}</span><span className="font-grotesk">{salaryMainLevel.label}</span>
+                                            </span>
                                         </div>
-                                        {/* 개인별 소득 카드 */}
-                                        {salaryItemTotals.map(it => {
-                                            const lv = getSalaryLevel(it.total);
-                                            const displayName = it.name === 'Yungki' ? 'Yungki' : it.name === 'Sua' ? 'Sua' : it.name;
-                                            return (
-                                                <GlassCard key={it.id} className="p-4 flex flex-col justify-between min-h-[100px]">
-                                                    <div>
-                                                        <span className="text-[12px] font-bold text-slate-400 uppercase tracking-wider">{displayName}</span>
-                                                        <h4 className="text-2xl font-black text-white tracking-tight mt-1 font-grotesk"><KRW value={it.total} suffix="원" /></h4>
+                                        <div className="flex-1 flex flex-col gap-3">
+                                            {salaryItemTotals.map(it => {
+                                                const lv = getSalaryLevel(it.total);
+                                                return (
+                                                    <div key={it.id} className="flex-1 flex items-center justify-between gap-2 text-[13px] min-w-0 rounded-xl border border-white/10 px-4 py-2.5">
+                                                        <span className="flex items-center gap-1.5 min-w-0">
+                                                            <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: it.name === 'Sua' ? CHART_COLORS.clay : CHART_COLORS.slate }} />
+                                                            <span className="text-slate-300 font-semibold truncate">{it.name}</span>
+                                                            <span className={`text-[11px] ${lv.color} shrink-0`} title={lv.label}>{lv.emoji}</span>
+                                                        </span>
+                                                        <KRW value={it.total} className="text-slate-200 font-bold shrink-0" />
                                                     </div>
-                                                    <div className="mt-2">
-                                                        <div className={`text-[11px] font-bold ${lv.color} bg-white/5 border border-white/10 px-2 py-0.5 rounded inline-block font-grotesk`}>{lv.emoji} {lv.label}</div>
-                                                    </div>
-                                                </GlassCard>
-                                            );
-                                        })}
+                                                );
+                                            })}
+                                        </div>
                                     </div>
-                                    {/* Bottom Row: Full-width chart */}
-                                    <GlassCard className="p-4">
-                                        <div className="flex items-center justify-between mb-3">
-                                            <h4 className="text-base font-bold text-white flex items-center gap-1.5 font-grotesk"><Icons.TrendingUp className="w-4 h-4 text-[#3182f6]"/> 연도별 소득 추이</h4>
-                                            <span className="text-[11px] text-slate-500 font-bold uppercase font-grotesk">소득 이력 차트</span>
+                                    {/* 오른쪽: 연도별 소득 추이 */}
+                                    <div className="flex flex-col min-w-0">
+                                        <div className="flex items-center justify-between mb-2">
+                                            <h4 className="text-[13px] font-bold text-slate-300">연도별 소득 추이</h4>
                                         </div>
-                                        <div className="h-48">
+                                        <div className="flex-1 min-h-[200px]">
                                             <ResponsiveContainer width="100%" height="100%">
                                                 <LineChart data={salaryChartData}>
                                                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(255, 255, 255, 0.05)" />
@@ -3316,7 +3319,7 @@ import 'firebase/compat/firestore';
                                                 </LineChart>
                                             </ResponsiveContainer>
                                         </div>
-                                    </GlassCard>
+                                    </div>
                                 </div>
                             </CollapsibleCard>
 
