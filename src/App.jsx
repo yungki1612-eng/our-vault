@@ -65,8 +65,6 @@ import { getFirestore, doc, onSnapshot, setDoc } from 'firebase/firestore';
         const Icons = {
             LayoutDashboard: (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>,
             Table2: (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18m0 0h10a2 2 0 0 0 2-2V9M9 21H5a2 2 0 0 1-2-2V9m0 0h18"/></svg>,
-            CreditCard: (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg>,
-            Banknote: (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></svg>,
             TrendingUp: (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>,
             TrendingDown: (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="22 17 13.5 8.5 8.5 13.5 2 7"/><polyline points="16 17 22 17 22 11"/></svg>,
             Activity: (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>,
@@ -981,16 +979,13 @@ import { getFirestore, doc, onSnapshot, setDoc } from 'firebase/firestore';
         );
 
         // 섹션 카드 (접기 기능 없음). 이름은 기존 사용처 호환을 위해 유지합니다.
-        const CollapsibleCard = ({ title, icon: Icon, children, className = "", headerExtra, noPadding = false, iconColor = "text-[#3182f6]" }) => (
+        const CollapsibleCard = ({ title, children, className = "", headerExtra, noPadding = false }) => (
             <GlassCard className={`flex flex-col ${className}`}>
-                <div className="p-4 flex items-center justify-between select-none">
-                    <div className="flex items-center gap-2">
-                        {Icon && <div className={`p-1.5 rounded-lg bg-white/5 border border-white/10 ${iconColor}`}><Icon className="w-4 h-4" /></div>}
-                        <h3 className="font-bold text-slate-200 text-base sm:text-lg uppercase tracking-wider font-grotesk">{title}</h3>
-                    </div>
-                    {headerExtra && <div className="flex items-center gap-2">{headerExtra}</div>}
+                <div className="px-5 pt-5 pb-3 flex items-center justify-between gap-3 select-none">
+                    <h3 className="text-[15px] font-semibold text-slate-200 truncate">{title}</h3>
+                    {headerExtra && <div className="flex items-center gap-2 shrink-0">{headerExtra}</div>}
                 </div>
-                <div className={`${noPadding ? '' : 'px-6 pb-6'} flex-1 flex flex-col min-h-0`}>
+                <div className={`${noPadding ? '' : 'px-5 pb-5'} flex-1 flex flex-col min-h-0`}>
                     {children}
                 </div>
             </GlassCard>
@@ -1668,12 +1663,9 @@ import { getFirestore, doc, onSnapshot, setDoc } from 'firebase/firestore';
         const NetWorthDriversCard = ({ drivers, total, hasPrev, prevMonth }) => {
             const maxAbs = Math.max(1, ...drivers.map(d => Math.abs(d.value)));
             return (
-                <GlassCard className="p-6 h-full flex flex-col">
+                <GlassCard className="p-5 h-full flex flex-col">
                     <div className="flex items-center justify-between mb-4">
-                        <div className="flex items-center gap-1.5">
-                            <div className="p-1 rounded bg-white/5 text-slate-400"><Icons.Activity className="w-3.5 h-3.5" /></div>
-                            <span className="text-base font-bold text-slate-300">이번 달 변화 요인</span>
-                        </div>
+                        <h3 className="text-[15px] font-semibold text-slate-200">이번 달 변화 요인</h3>
                         {hasPrev && <span className="text-[12px] text-slate-500 font-grotesk">vs {prevMonth}</span>}
                     </div>
                     {!hasPrev ? (
@@ -2086,10 +2078,10 @@ import { getFirestore, doc, onSnapshot, setDoc } from 'firebase/firestore';
                                                 </linearGradient>
                                             </defs>
                                             <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(255, 255, 255, 0.05)" />
-                                            <XAxis dataKey="name" fontSize={10} stroke="#64748b" tickMargin={10} axisLine={false} tickLine={false} />
-                                            <YAxis yAxisId="left" fontSize={10} width={50} stroke="#64748b" tickFormatter={formatAxisKRW} axisLine={false} tickLine={false} />
-                                            <YAxis yAxisId="right" orientation="right" fontSize={10} width={36} stroke="#64748b" unit="%" domain={[0, (max) => Math.max(40, Math.ceil((max || 0) / 20) * 20)]} tickCount={5} allowDecimals={false} axisLine={false} tickLine={false} />
-                                            <RechartsTooltip formatter={(val, name) => String(name).startsWith('부채비율') ? `${val}%` : formatCurrency(val)} contentStyle={{ background: '#ffffff', border: '1px solid #e5e8eb', borderRadius: '12px', boxShadow: 'none', color: '#191f28' }} />
+                                            <XAxis dataKey="name" fontSize={11} stroke="#64748b" tickMargin={10} axisLine={false} tickLine={false} />
+                                            <YAxis yAxisId="left" fontSize={11} width={50} stroke="#64748b" tickFormatter={formatAxisKRW} axisLine={false} tickLine={false} />
+                                            <YAxis yAxisId="right" orientation="right" fontSize={11} width={36} stroke="#64748b" unit="%" domain={[0, (max) => Math.max(40, Math.ceil((max || 0) / 20) * 20)]} tickCount={5} allowDecimals={false} axisLine={false} tickLine={false} />
+                                            <RechartsTooltip formatter={(val, name) => String(name).startsWith('부채비율') ? `${val}%` : formatCurrency(val)} />
                                             <Area yAxisId="left" type="monotone" dataKey="assets" name="총 자산" stroke={CHART_COLORS.slate} strokeWidth={2} fill="url(#colorTotal)" />
                                             <Line yAxisId="left" type="monotone" dataKey="netWorth" name="순자산" stroke={CHART_COLORS.clay} strokeWidth={2.5} dot={false} />
                                             <Line yAxisId="right" type="monotone" dataKey="debtRatio" name="부채비율 (우축, %)" stroke={CHART_COLORS.rose} strokeWidth={1.5} strokeDasharray="4 4" dot={false} />
@@ -2162,15 +2154,15 @@ import { getFirestore, doc, onSnapshot, setDoc } from 'firebase/firestore';
                     }
                     case 'growth':
                         return (
-                            <CollapsibleCard title="자산군별 성장" icon={Icons.Activity} className="h-full min-h-[240px]">
+                            <CollapsibleCard title="자산군별 성장" className="h-full min-h-[240px]">
                                 <div className="h-full">
                                     <ResponsiveContainer width="100%" height="100%">
                                         <LineChart data={assetGrowthData}>
                                             <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(255, 255, 255, 0.05)" />
-                                            <XAxis dataKey="name" fontSize={10} stroke="#64748b" tickMargin={5} axisLine={false} tickLine={false} />
-                                            <YAxis fontSize={10} width={50} stroke="#64748b" tickFormatter={formatAxisKRW} axisLine={false} tickLine={false} />
-                                            <RechartsTooltip formatter={(val) => formatCurrency(val)} contentStyle={{ background: '#ffffff', border: '1px solid #e5e8eb', borderRadius: '8px', padding: '6px 10px', boxShadow: 'none', color: '#191f28' }} itemStyle={{ fontSize: '11px', padding: 0 }} labelStyle={{ fontSize: '11px', marginBottom: '2px' }} />
-                                            <Legend iconType="circle" wrapperStyle={{ fontSize: '10px', paddingTop: '10px' }} />
+                                            <XAxis dataKey="name" fontSize={11} stroke="#64748b" tickMargin={5} axisLine={false} tickLine={false} />
+                                            <YAxis fontSize={11} width={50} stroke="#64748b" tickFormatter={formatAxisKRW} axisLine={false} tickLine={false} />
+                                            <RechartsTooltip formatter={(val) => formatCurrency(val)} />
+                                            <Legend iconType="circle" wrapperStyle={{ fontSize: '11px', paddingTop: '10px' }} />
                                             {Object.keys(ASSET_CATEGORIES).filter(key => assetGrowthData.some(d => (d[ASSET_CATEGORIES[key].label] || 0) !== 0)).map((key) => (
                                                 <Line key={key} type="monotone" dataKey={ASSET_CATEGORIES[key].label} stroke={ASSET_CATEGORIES[key].color} strokeWidth={2} dot={{r:0}} activeDot={{r:4}} />
                                             ))}
@@ -2181,15 +2173,15 @@ import { getFirestore, doc, onSnapshot, setDoc } from 'firebase/firestore';
                         );
                     case 'cashflow':
                         return (
-                            <CollapsibleCard title="월별 현금흐름" icon={Icons.Banknote} className="h-full min-h-[240px]">
+                            <CollapsibleCard title="월별 현금흐름" className="h-full min-h-[240px]">
                                 <div className="h-full">
                                     <ResponsiveContainer width="100%" height="100%">
                                         <BarChart data={cashFlowData} barGap={2} barCategoryGap="22%">
                                             <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(255, 255, 255, 0.05)" />
-                                            <XAxis dataKey="name" fontSize={10} stroke="#64748b" axisLine={false} tickLine={false} />
-                                            <YAxis fontSize={10} width={50} stroke="#64748b" tickFormatter={formatAxisKRW} axisLine={false} tickLine={false} />
-                                            <RechartsTooltip cursor={{fill: 'rgba(255, 255, 255, 0.05)'}} formatter={(val) => formatCurrency(val)} contentStyle={{ background: 'rgba(15, 16, 32, 0.95)', border: '1px solid rgba(255, 255, 255, 0.1)', borderRadius: '12px', padding: '8px 12px', boxShadow: '0 8px 32px rgba(0,0,0,0.4)', color: '#f8fafc' }} itemStyle={{ fontSize: '11px', padding: 0 }} labelStyle={{ fontSize: '11px', marginBottom: '4px', color: '#94a3b8', fontWeight: 600 }} />
-                                            <Legend wrapperStyle={{fontSize:'10px'}} />
+                                            <XAxis dataKey="name" fontSize={11} stroke="#64748b" axisLine={false} tickLine={false} />
+                                            <YAxis fontSize={11} width={50} stroke="#64748b" tickFormatter={formatAxisKRW} axisLine={false} tickLine={false} />
+                                            <RechartsTooltip cursor={{fill: 'rgba(255, 255, 255, 0.05)'}} formatter={(val) => formatCurrency(val)} />
+                                            <Legend wrapperStyle={{fontSize:'11px'}} />
                                             {/* 월별로 수입·지출·저축·투자를 각각 나란히 표시 (누적 아님) */}
                                             <Bar dataKey="income" name="수입" fill={CHART_COLORS.slate} radius={[3,3,0,0]} maxBarSize={14} />
                                             <Bar dataKey="expenses" name="지출" fill={CHART_COLORS.rose} radius={[3,3,0,0]} maxBarSize={14} />
@@ -2202,13 +2194,13 @@ import { getFirestore, doc, onSnapshot, setDoc } from 'firebase/firestore';
                         );
                     case 'portfolio':
                         return (
-                            <CollapsibleCard title="자산 배분" icon={Icons.PieChart} className="h-full min-h-[256px]" headerExtra={<span className="text-[12px] text-slate-500 font-bold font-grotesk">{viewDate} 현황</span>}>
+                            <CollapsibleCard title="자산 배분" className="h-full min-h-[256px]" headerExtra={<span className="text-[12px] text-slate-500 font-bold font-grotesk">{viewDate} 현황</span>}>
                                 <AssetAllocationCard items={allocationItems} total={totalAssets} targets={assetTargets} onTargetChange={updateAssetTarget} />
                             </CollapsibleCard>
                         );
                     case 'yearly_ratio':
                         return (
-                            <CollapsibleCard title="연간 적립 비율" icon={Icons.PieChart} className="h-full min-h-[256px]">
+                            <CollapsibleCard title="연간 적립 비율" className="h-full min-h-[256px]">
                                 <YearlyRatioCard year={viewYear} data={safeData} isWrapped />
                             </CollapsibleCard>
                         );
@@ -2272,7 +2264,7 @@ import { getFirestore, doc, onSnapshot, setDoc } from 'firebase/firestore';
                             return (
                                 <CollapsibleCard
                                     title="재무건전성"
-                                    icon={Icons.Activity}
+                                   
                                     className="h-full"
                                     headerExtra={
                                         <div className="flex items-center gap-2">
@@ -2318,7 +2310,7 @@ import { getFirestore, doc, onSnapshot, setDoc } from 'firebase/firestore';
                         const leaseRows = loanPieData.filter(l => l.isLease);
                         const debtTotal = debtRows.reduce((s, l) => s + l.value, 0);
                         return (
-                            <CollapsibleCard title="대출 현황" icon={Icons.CreditCard} className="h-full" headerExtra={<span className="text-[12px] text-slate-500 font-bold font-grotesk">{viewDate} 기준</span>}>
+                            <CollapsibleCard title="대출 현황" className="h-full" headerExtra={<span className="text-[12px] text-slate-500 font-bold font-grotesk">{viewDate} 기준</span>}>
                                 <div className="flex flex-col h-full gap-3 overflow-y-auto custom-scrollbar pr-1 -mr-1">
                                     {debtRows.length === 0 ? <p className="text-sm text-slate-500">갚아야 할 대출이 없어요.</p> : <BarList rows={debtRows} />}
                                     {debtRows.length > 0 && (
@@ -2339,15 +2331,15 @@ import { getFirestore, doc, onSnapshot, setDoc } from 'firebase/firestore';
                     }
                     case 'loan_trend':
                         return (
-                            <CollapsibleCard title="대출 추이 (12개월)" icon={Icons.TrendingDown} className="h-full min-h-[240px] lg:min-h-0">
+                            <CollapsibleCard title="대출 추이 (12개월)" className="h-full min-h-[240px] lg:min-h-0">
                                 <div className="h-full">
                                     <ResponsiveContainer width="100%" height="100%">
                                         <LineChart data={loanTrendData}>
                                             <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(255, 255, 255, 0.05)" />
-                                            <XAxis dataKey="name" fontSize={10} stroke="#64748b" axisLine={false} tickLine={false} />
-                                            <YAxis fontSize={10} width={50} stroke="#64748b" tickFormatter={formatAxisKRW} axisLine={false} tickLine={false} />
-                                            <RechartsTooltip cursor={{stroke: '#e5e8eb'}} formatter={(val) => formatCurrency(val)} contentStyle={{ background: '#ffffff', border: '1px solid #e5e8eb', borderRadius: '8px', padding: '6px 10px', boxShadow: 'none', color: '#191f28' }} itemStyle={{ fontSize: '11px', padding: 0 }} labelStyle={{ fontSize: '11px', marginBottom: '2px' }} />
-                                            <Legend wrapperStyle={{fontSize:'10px', paddingTop:'10px'}} iconType="circle" />
+                                            <XAxis dataKey="name" fontSize={11} stroke="#64748b" axisLine={false} tickLine={false} />
+                                            <YAxis fontSize={11} width={50} stroke="#64748b" tickFormatter={formatAxisKRW} axisLine={false} tickLine={false} />
+                                            <RechartsTooltip cursor={{stroke: '#e5e8eb'}} formatter={(val) => formatCurrency(val)} />
+                                            <Legend wrapperStyle={{fontSize:'11px', paddingTop:'10px'}} iconType="circle" />
                                             {allLoanNames.map(name => (
                                                 <Line key={name} type="monotone" dataKey={name} stroke={loanColorMap[name]} strokeWidth={2} dot={{r:0}} activeDot={{r:4}} />
                                             ))}
@@ -2359,7 +2351,7 @@ import { getFirestore, doc, onSnapshot, setDoc } from 'firebase/firestore';
 
                     case 'lifetime_earnings':
                         return (
-                            <CollapsibleCard title="평생 소득 & 이력" icon={Icons.TrendingUp} className="h-full">
+                            <CollapsibleCard title="평생 소득 & 이력" className="h-full">
                                 <div className="grid grid-cols-1 lg:grid-cols-[240px_minmax(0,1fr)] gap-5 h-full">
                                     {/* 왼쪽: 소득 요약 */}
                                     <div className="flex flex-col gap-3 min-w-0">
@@ -2397,7 +2389,7 @@ import { getFirestore, doc, onSnapshot, setDoc } from 'firebase/firestore';
                                                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(255, 255, 255, 0.05)" />
                                                     <XAxis dataKey="year" fontSize={11} stroke="#64748b" axisLine={false} tickLine={false} />
                                                     <YAxis fontSize={11} width={50} stroke="#64748b" tickFormatter={formatAxisKRW} axisLine={false} tickLine={false} />
-                                                    <RechartsTooltip formatter={(val) => formatCurrency(val)} contentStyle={{ background: '#ffffff', border: '1px solid #e5e8eb', borderRadius: '12px', boxShadow: 'none', color: '#191f28' }} />
+                                                    <RechartsTooltip formatter={(val) => formatCurrency(val)} />
                                                     <Legend iconType="circle" wrapperStyle={{ fontSize: '11px' }} />
                                                     <Line type="monotone" dataKey="Yungki" name="Yungki" stroke={CHART_COLORS.slate} strokeWidth={3} dot={{r: 3, strokeWidth: 1.5, fill: '#ffffff'}} activeDot={{r: 6, strokeWidth: 0}} />
                                                     <Line type="monotone" dataKey="Sua" name="Sua" stroke={CHART_COLORS.clay} strokeWidth={3} dot={{r: 3, strokeWidth: 1.5, fill: '#ffffff'}} activeDot={{r: 6, strokeWidth: 0}} />

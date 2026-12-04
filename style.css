@@ -271,6 +271,8 @@ body {
  * 기존 다크 전용 Tailwind 클래스를 테마 색으로 덮어씁니다. 새 컴포넌트도 기존 클래스(text-white, text-slate-*, bg-white/N, border-white/N)를
  * 그대로 쓰면 자동으로 라이트/다크에 맞춰집니다. 색 토큰은 Agents.md의 '테마' 절 참고. */
 @media (prefers-color-scheme: light) {
+  html .recharts-default-tooltip{background:#FFFFFF!important;border-color:#EBEAE6!important;color:#1F1E1D!important;box-shadow:0 6px 20px rgba(31,30,29,0.08)!important;backdrop-filter:none!important}
+  html .recharts-tooltip-label{color:#1F1E1D!important}
   html .quantum-bg{background:#F8F8F6!important;color:#1F1E1D!important}
   html .quantum-card{background:#FFFFFF!important;border:1px solid #EBEAE6!important;box-shadow:none!important;backdrop-filter:none!important}
   html .quantum-card:hover{background:#FFFFFF!important;border-color:#D9D7D0!important}
