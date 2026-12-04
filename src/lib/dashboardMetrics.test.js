@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { DEFAULT_NET_WORTH_GOAL, goalProgress, savingsRate, savingsRateStatus, comparableBudget } from './dashboardMetrics.js';
+import { DEFAULT_NET_WORTH_GOAL, goalProgress, savingsRate, savingsRateStatus, comparableBudget, parseGoalEok, goalEta, rebalanceAmounts } from './dashboardMetrics.js';
 
 const near = (a, b) => Math.abs(a - b) < 1e-9;
 
@@ -55,4 +55,75 @@ test('comparableBudget: 전월 예산이 전부 0이면 비교하지 않음(null
     assert.equal(comparableBudget(null), null);
     const p = { income: 100, expense: 0, saving: 0, invest: 0 };
     assert.equal(comparableBudget(p), p);
+});
+
+test('parseGoalEok: 억 단위 입력을 원으로, 빈칸은 reset, 잘못된 값은 null', () => {
+    assert.equal(parseGoalEok('10'), 1000000000);
+    assert.equal(parseGoalEok(' 12.5 '), 1250000000);
+    assert.equal(parseGoalEok('0.35'), 35000000);
+    assert.equal(parseGoalEok(''), 'reset');
+    assert.equal(parseGoalEok('   '), 'reset');
+    assert.equal(parseGoalEok('abc'), null);
+    assert.equal(parseGoalEok('0'), null);
+    assert.equal(parseGoalEok('-3'), null);
+    assert.equal(parseGoalEok('1001'), null);
+    assert.equal(parseGoalEok('1000'), 100000000000);
+    assert.equal(parseGoalEok('10억'), null);
+});
+
+test('goalEta: 최근 12개월 평균 속도로 달성 월 예측', () => {
+    // 13개 값 = 12개월 구간, 매달 +1,000만 → 마지막 5억, 목표 6억 → 10개월 뒤
+    const series = Array.from({ length: 13 }, (_, i) => 380000000 + i * 10000000);
+    const r = goalEta(series, 600000000, '2026-11');
+    assert.equal(r.status, 'eta');
+    assert.equal(r.pace, 10000000);
+    assert.equal(r.monthsLeft, 10);
+    assert.equal(r.etaMonth, '2027-09');
+});
+
+test('goalEta: 더 긴 시계열은 마지막 12개월만 사용', () => {
+    const series = [0, 0, 0, 0, ...Array.from({ length: 13 }, (_, i) => 100 + i * 10)];
+    const r = goalEta(series, 1000, '2026-01');
+    assert.equal(r.pace, 10);
+    assert.equal(r.monthsLeft, 78); // (1000-220)/10
+    assert.equal(r.etaMonth, '2032-07');
+});
+
+test('goalEta: 6개월 미만이면 insufficient', () => {
+    assert.equal(goalEta([1, 2, 3, 4, 5, 6], 100, '2026-01').status, 'insufficient'); // 5개월
+    assert.equal(goalEta([], 100, '2026-01').status, 'insufficient');
+    assert.equal(goalEta([1, 2, 3, 4, 5, 6, 7], 100, '2026-01').status, 'eta'); // 6개월
+});
+
+test('goalEta: 이미 달성, 감소·정체, 너무 먼 미래', () => {
+    assert.equal(goalEta([5, 200], 100, '2026-01').status, 'achieved');
+    assert.equal(goalEta([10, 9, 8, 7, 6, 5, 4], 100, '2026-01').status, 'declining');
+    assert.equal(goalEta([5, 5, 5, 5, 5, 5, 5], 100, '2026-01').status, 'declining');
+    const far = goalEta([0, 1, 2, 3, 4, 5, 6], 1000, '2026-01');
+    assert.equal(far.status, 'too-far');
+    assert.equal(far.etaMonth, null);
+    const neg = goalEta([-60, -50, -40, -30, -20, -10, 0], 60, '2026-12');
+    assert.equal(neg.status, 'eta');
+    assert.equal(neg.monthsLeft, 6);
+    assert.equal(neg.etaMonth, '2027-06');
+});
+
+test('rebalanceAmounts: 목표 합 100일 때 자산군별 조정액', () => {
+    const items = [{ key: 'SAVINGS', value: 350 }, { key: 'INVESTMENT', value: 300 }, { key: 'PENSION', value: 350 }];
+    const r = rebalanceAmounts(items, { SAVINGS: 30, INVESTMENT: 40, PENSION: 30 });
+    assert.deepEqual(r.map(x => [x.key, Math.round(x.delta), Math.round(x.diffPct)]), [['SAVINGS', -50, 5], ['INVESTMENT', 100, -10], ['PENSION', -50, 5]]);
+});
+
+test('rebalanceAmounts: 합 ≠ 100, 총자산 0, 목표 없음이면 null', () => {
+    const items = [{ key: 'A', value: 100 }, { key: 'B', value: 100 }];
+    assert.equal(rebalanceAmounts(items, { A: 50, B: 40 }), null);
+    assert.equal(rebalanceAmounts(items, {}), null);
+    assert.equal(rebalanceAmounts([{ key: 'A', value: 0 }], { A: 100 }), null);
+});
+
+test('rebalanceAmounts: 목표 없는 자산군은 결과에서 빠짐(목표 0%로 보지 않음)', () => {
+    const items = [{ key: 'A', value: 100 }, { key: 'B', value: 100 }];
+    const r = rebalanceAmounts(items, { A: 100 });
+    assert.deepEqual(r.map(x => x.key), ['A']);
+    assert.equal(r[0].delta, 100);
 });

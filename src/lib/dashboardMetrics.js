@@ -34,3 +34,50 @@ export const comparableBudget = (sum) => {
     if (!sum) return null;
     return (sum.income || sum.expense || sum.saving || sum.invest) ? sum : null;
 };
+
+// 목표 금액 입력(억 단위) → 원. 빈칸은 'reset'(기본값으로), 잘못된 값은 null(저장 안 함).
+export const parseGoalEok = (text) => {
+    const raw = String(text ?? '').trim();
+    if (raw === '') return 'reset';
+    if (!/^\d+(\.\d+)?$/.test(raw)) return null;
+    const v = Number(raw);
+    if (!(v > 0 && v <= 1000)) return null;
+    return Math.round(v * 1e8);
+};
+
+const addMonths = (ym, n) => {
+    const [y, m] = ym.split('-').map(Number);
+    const idx = y * 12 + (m - 1) + n;
+    return `${Math.floor(idx / 12)}-${String((idx % 12) + 1).padStart(2, '0')}`;
+};
+
+// 최근 windowMonths개월의 평균 월 증가액으로 목표 달성 월을 예측합니다.
+// series: 오래된 달 → 보고 있는 달 순서의 월별 순자산.
+export const goalEta = (series, goal, lastMonth, windowMonths = 12) => {
+    const vals = (series || []).filter(v => Number.isFinite(v));
+    const empty = { pace: 0, etaMonth: null, monthsLeft: null };
+    if (vals.length && vals[vals.length - 1] >= goal) return { status: 'achieved', ...empty };
+    const win = vals.slice(-(windowMonths + 1));
+    const months = win.length - 1;
+    if (months < 6) return { status: 'insufficient', ...empty };
+    const last = win[win.length - 1];
+    const pace = (last - win[0]) / months;
+    if (!(pace > 0)) return { status: 'declining', ...empty, pace };
+    const monthsLeft = Math.ceil((goal - last) / pace);
+    if (monthsLeft > 600) return { status: 'too-far', pace, etaMonth: null, monthsLeft };
+    return { status: 'eta', pace, monthsLeft, etaMonth: addMonths(lastMonth, monthsLeft) };
+};
+
+// 자산 배분 목표(%)에 맞추기 위한 자산군별 조정액. 목표 합계가 100%가 아니거나 총자산이 없으면 null.
+export const rebalanceAmounts = (items, targets) => {
+    const keys = Object.keys(targets || {});
+    const sum = keys.reduce((s, k) => s + (Number(targets[k]) || 0), 0);
+    const total = (items || []).reduce((s, it) => s + (it.value || 0), 0);
+    if (keys.length === 0 || Math.abs(sum - 100) > 1e-9 || !(total > 0)) return null;
+    return items
+        .filter(it => targets[it.key] !== undefined)
+        .map(it => {
+            const t = Number(targets[it.key]) || 0;
+            return { key: it.key, delta: (t / 100) * total - (it.value || 0), diffPct: ((it.value || 0) / total) * 100 - t };
+        });
+};
