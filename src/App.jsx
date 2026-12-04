@@ -2,8 +2,9 @@
 import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import {
     LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, Legend,
-    ResponsiveContainer, BarChart, Bar, ComposedChart, Area
+    ResponsiveContainer, BarChart, Bar, ComposedChart, Area, ReferenceLine
 } from 'recharts';
+import { goalProgress, savingsRate, savingsRateStatus } from './lib/dashboardMetrics.js';
 import { initializeApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, onAuthStateChanged, signOut } from 'firebase/auth';
 import { getFirestore, doc, onSnapshot, setDoc } from 'firebase/firestore';
@@ -78,7 +79,6 @@ import { getFirestore, doc, onSnapshot, setDoc } from 'firebase/firestore';
             Cloud: (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17.5 19c3.037 0 5.5-2.463 5.5-5.5 0-2.57-1.766-4.735-4.142-5.341C18.423 4.197 14.88 2 10.5 2 6.22 2 2.723 4.887 2.062 8.784 0.81 9.68 0 11.1 0 12.7 0 15.35 2.15 17.5 4.8 17.5h.2c.4 0 .8-.05 1.2-.15.2-.05.4-.1.6-.15 3.1-.9 6.2-.9 9.3 0 .4.1.8.15 1.2.2.1 0 .2.05.3.05h.1z"/></svg>,
             RefreshCw: (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M3 21v-5h5"/></svg>,
             Settings: (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2l-.28 1.1a2 2 0 0 1-1 1.26l-.9.46a2 2 0 0 1-1.62.11L5 6.58a2 2 0 0 0-2.26.43l-.31.31a2 2 0 0 0-.43 2.26l.36.86a2 2 0 0 1-.11 1.62l-.46.9a2 2 0 0 1-1.26 1l-1.1.28a2 2 0 0 0-2 2v.44a2 2 0 0 0 2 2l1.1.28a2 2 0 0 1 1 1.26l.46.9a2 2 0 0 1 .11 1.62l-.36.86a2 2 0 0 0 .43 2.26l.31.31a2 2 0 0 0 2.26.43l.86-.36a2 2 0 0 1 1.62.11l.9.46a2 2 0 0 1 1 1.26l.28 1.1a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2l.28-1.1a2 2 0 0 1 1-1.26l.9-.46a2 2 0 0 1 1.62-.11l.86.36a2 2 0 0 0 2.26-.43l.31-.31a2 2 0 0 0 .43-2.26l-.36-.86a2 2 0 0 1 .11-1.62l.46-.9a2 2 0 0 1 1.26-1l1.1-.28a2 2 0 0 0 2-2v-.44a2 2 0 0 0-2-2l-1.1-.28a2 2 0 0 1-1-1.26l-.46-.9a2 2 0 0 1-.11-1.62l.36-.86a2 2 0 0 0-.43-2.26l-.31-.31a2 2 0 0 0-2.26-.43l-.86.36a2 2 0 0 1-1.62-.11l-.9-.46a2 2 0 0 1-1-1.26l-.28-1.1a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>,
-            GripVertical: (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="9" cy="12" r="1"/><circle cx="9" cy="5" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="19" r="1"/></svg>,
             X: (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>,
             Coins: (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="8" cy="8" r="6"/><path d="M18 8c0 3.3-2.7 6-6 6"/><path d="M6 12c.3 1.1 1.3 2 2.4 2h10.4c1.1 0 2.1-.9 2.4-2"/><path d="M7 16c.3 1.1 1.3 2 2.4 2h10.4c1.1 0 2.1-.9 2.4-2"/></svg>,
             CandlestickChart: (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 5v4"/><rect width="4" height="6" x="7" y="9" rx="1"/><path d="M9 15v2"/><path d="M17 3v2"/><rect width="4" height="8" x="15" y="5" rx="1"/><path d="M17 13v6"/><rect width="4" height="3" x="11" y="13" rx="1"/><path d="M13 10v3"/><path d="M13 16v1"/></svg>,
@@ -1607,13 +1607,6 @@ import { getFirestore, doc, onSnapshot, setDoc } from 'firebase/firestore';
             );
         };
 
-        const calcMonthNetWorth = (monthData, meta) => {
-            if (!monthData) return null;
-            const assets = (monthData.assets || []).filter(a => !isItemHidden(a, 'assets', meta)).reduce((s, a) => s + (evaluateFormula(a.value) || 0), 0);
-            const loans = (monthData.loans || []).filter(l => normalizeCategory(l.category, 'loans') !== 'LEASE' && !isItemHidden(l, 'loans', meta)).reduce((s, l) => s + (evaluateFormula(l.amount) || 0), 0);
-            return assets - loans;
-        };
-
         const DeltaLine = ({ label, diff, base }) => {
             if (diff === null || diff === undefined) {
                 return <span className="text-slate-500"><span className="text-slate-400 mr-1.5">{label}</span>비교 데이터 없음</span>;
@@ -1631,36 +1624,28 @@ import { getFirestore, doc, onSnapshot, setDoc } from 'firebase/firestore';
             );
         };
 
-        // 순자산 히어로: 전월·전년 변화를 동시에 보여주고, 최근 13개월 추이를 스파크라인으로 표시
-        // 순자산 추이 미니 스파크라인 (KPI 카드용)
-        const MiniSparkline = ({ series, width = 96, height = 30 }) => {
-            const points = (series || []).filter(p => p.value !== null);
-            if (points.length < 2) return null;
-            const vals = points.map(p => p.value);
-            const min = Math.min(...vals), max = Math.max(...vals), range = max - min || 1, PAD = 3;
-            const coords = points.map((p, i) => [PAD + (i / (points.length - 1)) * (width - PAD * 2), PAD + (1 - (p.value - min) / range) * (height - PAD * 2)]);
-            const path = coords.map((c, i) => `${i === 0 ? 'M' : 'L'}${c[0].toFixed(1)} ${c[1].toFixed(1)}`).join(' ');
-            const last = coords[coords.length - 1];
-            return (
-                <svg width={width} height={height} className="shrink-0" aria-hidden="true">
-                    <path d={path} fill="none" stroke={CHART_COLORS.clay} strokeWidth="1.75" strokeLinejoin="round" strokeLinecap="round" />
-                    <circle cx={last[0]} cy={last[1]} r="2.5" fill={CHART_COLORS.clay} />
-                </svg>
-            );
-        };
+        // 대시보드 주제 묶음: 작은 소제목 + 3칸 그리드
+        const DashSection = ({ title, subtitle, children }) => (
+            <section className="space-y-3 pt-3">
+                <h2 className="flex items-baseline gap-2 px-1">
+                    <span className="text-[17px] font-bold text-white">{title}</span>
+                    {subtitle && <span className="text-[13px] text-slate-400">{subtitle}</span>}
+                </h2>
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 items-stretch">{children}</div>
+            </section>
+        );
 
         // 상단 KPI 한 줄(순자산·총자산·부채·투자수익)에 쓰는 압축 카드
-        const KpiCard = ({ label, value, valueClass = 'text-white', accent = false, extra = null, children }) => (
-            <GlassCard className={`relative p-4 xl:p-5 h-full flex flex-col gap-1.5 min-w-0 ${accent ? 'border-[#3182f6]/40' : ''}`}>
+        const KpiCard = ({ label, value, valueClass = 'text-white', children }) => (
+            <GlassCard className="relative p-4 xl:p-5 h-full flex flex-col gap-1.5 min-w-0">
                 <span className="text-[13px] font-semibold text-slate-400">{label}</span>
                 <div className="flex items-end justify-between gap-3 min-w-0">
                     <div className="flex flex-col gap-1.5 min-w-0">
-                        <div className={`text-2xl xl:text-[28px] font-extrabold tracking-tight font-grotesk leading-tight truncate ${valueClass}`}>
+                        <div className={`text-xl xl:text-[22px] font-extrabold tracking-tight font-grotesk leading-tight truncate ${valueClass}`}>
                             <KRW value={value} suffix="원" />
                         </div>
                         <div className="text-[12px] font-grotesk space-y-0.5 min-w-0">{children}</div>
                     </div>
-                    {extra && <div className="shrink-0 hidden sm:block xl:hidden 2xl:block pb-0.5">{extra}</div>}
                 </div>
             </GlassCard>
         );
@@ -1824,126 +1809,6 @@ import { getFirestore, doc, onSnapshot, setDoc } from 'firebase/firestore';
             const safeData = data || {};
             // --- Card Drag & Drop Layout Order ---
             // 순자산·총자산·부채·투자수익은 상단 KPI 한 줄로 고정하고, 아래 카드만 드래그로 배치합니다.
-            const DEFAULT_CARD_ORDER = [
-                'asset_flow', 'net_worth_drivers',
-                'financial_indicators', 'portfolio', 'yearly_ratio',
-                'loan_status', 'loan_trend',
-                'growth', 'cashflow',
-                'lifetime_earnings'
-            ];
-
-            const getValidCardOrder = (layout) => {
-                if (!layout || !Array.isArray(layout) || layout.length === 0) return DEFAULT_CARD_ORDER;
-                const validCards = layout.filter(id => DEFAULT_CARD_ORDER.includes(id));
-                // 저장된 순서에 없는 새 카드는 맨 끝이 아니라 기본 순서상 바로 앞 카드 뒤에 끼워 넣습니다.
-                const result = [...validCards];
-                DEFAULT_CARD_ORDER.forEach((id, i) => {
-                    if (result.includes(id)) return;
-                    const prevId = DEFAULT_CARD_ORDER.slice(0, i).reverse().find(p => result.includes(p));
-                    result.splice(prevId ? result.indexOf(prevId) + 1 : 0, 0, id);
-                });
-                return result;
-            };
-
-            const [cardOrder, setCardOrder] = useState(() => {
-                const rawLayout = safeData.meta?.dashboardCardOrder;
-                return getValidCardOrder(rawLayout);
-            });
-
-            useEffect(() => {
-                const rawLayout = safeData.meta?.dashboardCardOrder;
-                setCardOrder(getValidCardOrder(rawLayout));
-            }, [safeData.meta?.dashboardCardOrder]);
-
-            const saveLayout = (newOrder) => {
-                const nextData = JSON.parse(JSON.stringify(safeData));
-                if (!nextData.meta) nextData.meta = {};
-                nextData.meta.dashboardCardOrder = newOrder;
-                onUpdate(nextData);
-            };
-
-            // 대출 현황·대출 추이 카드는 재무건전성 카드와 같은 높이로 맞춥니다(넓은 화면에서만).
-            const SYNC_HEIGHT_CARDS = ['loan_status', 'loan_trend'];
-            const [healthCardHeight, setHealthCardHeight] = useState(null);
-            const healthObserverRef = useRef(null);
-            const healthCardRef = useCallback((el) => {
-                if (healthObserverRef.current) { healthObserverRef.current.disconnect(); healthObserverRef.current = null; }
-                if (!el || typeof ResizeObserver === 'undefined') return;
-                const ro = new ResizeObserver(([entry]) => {
-                    const h = Math.round(entry.borderBoxSize?.[0]?.blockSize ?? entry.target.getBoundingClientRect().height);
-                    setHealthCardHeight(prev => (prev === h ? prev : h));
-                });
-                ro.observe(el);
-                healthObserverRef.current = ro;
-            }, []);
-
-            const [draggedIndex, setDraggedIndex] = useState(null);
-            const [draggableCardId, setDraggableCardId] = useState(null);
-
-            const handleDragStart = (e, index) => {
-                setDraggedIndex(index);
-                e.dataTransfer.effectAllowed = 'move';
-                e.currentTarget.style.opacity = '0.4';
-            };
-
-            const handleDragOver = (e, index) => {
-                e.preventDefault();
-            };
-
-            const handleDrop = (e, index) => {
-                e.preventDefault();
-                if (draggedIndex === null || draggedIndex === index) return;
-                
-                const newOrder = [...cardOrder];
-                const draggedItem = newOrder[draggedIndex];
-                newOrder.splice(draggedIndex, 1);
-                newOrder.splice(index, 0, draggedItem);
-                
-                setCardOrder(newOrder);
-                saveLayout(newOrder);
-            };
-
-            const handleDragEnd = (e) => {
-                e.currentTarget.style.opacity = '1';
-                setDraggedIndex(null);
-            };
-
-            // 카드 종류: wide(4칸, 옆에 small 카드 1개), full(한 줄 전체), 나머지는 small(2칸).
-            const WIDE_CARDS = ['asset_flow', 'loan_trend', 'cashflow'];
-            const FULL_CARDS = ['lifetime_earnings'];
-            const cardKind = (id) => FULL_CARDS.includes(id) ? 'full' : WIDE_CARDS.includes(id) ? 'wide' : 'small';
-            const LG_SPAN = { 2: 'lg:col-span-2', 3: 'lg:col-span-3', 4: 'lg:col-span-4', 6: 'lg:col-span-6' };
-
-            // 저장된 순서를 최대한 따르되, 6칸 줄이 항상 빈칸 없이 채워지도록 줄을 짭니다.
-            // - wide 카드는 뒤에 오는 small 카드 1개와 짝을 짓습니다.
-            // - wide 짝으로 쓸 몫을 남기고 남는 small 카드는 3개씩(2칸) 묶고, 2개면 3칸씩, 1개면 한 줄 전체로 늘립니다.
-            const packCardRows = (ids) => {
-                const queue = [...ids];
-                const rows = [];
-                const takeFirst = (pred) => { const i = queue.findIndex(pred); return i === -1 ? null : queue.splice(i, 1)[0]; };
-                while (queue.length) {
-                    const c = queue.shift();
-                    const kind = cardKind(c);
-                    if (kind === 'full') { rows.push([[c, 6]]); continue; }
-                    if (kind === 'wide') {
-                        const small = takeFirst(id => cardKind(id) === 'small');
-                        rows.push(small ? [[c, 4], [small, 2]] : [[c, 6]]);
-                        continue;
-                    }
-                    const widesLeft = queue.filter(id => cardKind(id) === 'wide').length;
-                    const freeSmalls = queue.filter(id => cardKind(id) === 'small').length + 1 - widesLeft;
-                    if (freeSmalls <= 0) {
-                        // 이 small 카드는 뒤에 오는 wide 카드 옆자리로 갑니다.
-                        rows.push([[c, 2], [takeFirst(id => cardKind(id) === 'wide'), 4]]);
-                        continue;
-                    }
-                    const group = [c];
-                    while (group.length < Math.min(3, freeSmalls)) group.push(takeFirst(id => cardKind(id) === 'small'));
-                    rows.push(group.map(id => [id, 6 / group.length]));
-                }
-                return rows.flat();
-            };
-
             const allMonths = useMemo(() => Object.keys(safeData).filter(isMonthKey).sort(), [safeData]);
             const [viewDateLocal, setViewDateLocal] = useState(() => {
                 const today = new Date();
@@ -2029,11 +1894,6 @@ import { getFirestore, doc, onSnapshot, setDoc } from 'firebase/firestore';
             const monthlyExpense = (currentData.budget || []).filter(b => normalizeCategory(b.category, 'budget') === 'EXPENSE' && !isItemHidden(b, 'budget', safeData.meta)).reduce((a,b) => a + (evaluateFormula(b.amount) || 0), 0);
 
             // 순자산 히어로: viewDate까지 최근 13개월 순자산
-            const netWorthSeries = useMemo(() => {
-                const upto = allMonths.filter(m => m <= viewDate).slice(-13);
-                return upto.map(m => ({ month: m, value: calcMonthNetWorth(safeData[m], safeData.meta) }));
-            }, [safeData, viewDate]);
-
             // 이번 달 변화 요인: 자산군별 증감 + 부채 감소분(순자산 기여)
             const netWorthDrivers = useMemo(() => {
                 if (!prevMonthData) return { drivers: [], total: 0 };
@@ -2174,27 +2034,34 @@ import { getFirestore, doc, onSnapshot, setDoc } from 'firebase/firestore';
                 switch (cardId) {
                     case 'net_worth_drivers':
                         return <NetWorthDriversCard drivers={netWorthDrivers.drivers} total={netWorthDrivers.total} hasPrev={!!prevMonthData} prevMonth={prevMonthDate} />;
-                    case 'asset_flow':
+                    case 'hero': {
+                        const goal = goalProgress(netWorth, safeData.meta?.goals?.netWorth);
                         return (
-                            <CollapsibleCard
-                                title="자산 흐름"
-                                icon={Icons.Activity}
-                                className="h-full min-h-[320px]"
-                                headerExtra={
-                                    <div className="flex items-center gap-1">
-                                        {['1Y','3Y','5Y','ALL'].map(z => (
+                            <GlassCard className="h-full flex flex-col p-5 sm:p-6 min-h-[380px]">
+                                <div className="flex items-start justify-between gap-4 flex-wrap">
+                                    <div className="min-w-0">
+                                        <div className="text-[13px] font-semibold text-slate-400">순자산 · {viewDate}</div>
+                                        <div className="text-[32px] sm:text-[36px] font-extrabold tracking-tight font-grotesk leading-tight text-white">
+                                            <KRW value={netWorth} suffix="원" />
+                                        </div>
+                                        <div className="text-[13px] font-grotesk flex flex-wrap gap-x-4 gap-y-0.5 mt-1">
+                                            <DeltaLine label="전월" diff={prevMonthData ? netWorth - prevMonthNetWorth : null} base={prevMonthNetWorth} />
+                                            <DeltaLine label="전년" diff={prevYearData ? netWorth - prevNetWorth : null} base={prevNetWorth} />
+                                        </div>
+                                    </div>
+                                    <div className="flex items-center gap-0.5 p-0.5 rounded-lg bg-white/5">
+                                        {[['1Y','1Y'],['3Y','3Y'],['5Y','5Y'],['ALL','전체']].map(([z, label]) => (
                                             <button
                                                 key={z}
                                                 onClick={() => setChartZoom(z)}
-                                                className={`px-2 py-0.5 rounded text-[11px] font-bold font-grotesk transition-all ${chartZoom === z ? 'bg-[#3182f6] text-white shadow-sm' : 'text-slate-400 hover:text-white bg-white/5'}`}
+                                                className={`px-2.5 py-1 rounded-md text-[12px] font-semibold font-grotesk transition-colors ${chartZoom === z ? 'bg-[#3182f6] text-white' : 'text-slate-400 hover:text-white'}`}
                                             >
-                                                {z}
+                                                {label}
                                             </button>
                                         ))}
                                     </div>
-                                }
-                            >
-                                <div className="flex-1 min-h-[250px]">
+                                </div>
+                                <div className="flex-1 min-h-[240px] mt-4">
                                     <ResponsiveContainer width="100%" height="100%">
                                         <ComposedChart data={(() => {
                                             if (chartZoom === 'ALL') return fullGrowthData;
@@ -2219,12 +2086,25 @@ import { getFirestore, doc, onSnapshot, setDoc } from 'firebase/firestore';
                                             <Area yAxisId="left" type="monotone" dataKey="assets" name="총 자산" stroke={CHART_COLORS.slate} strokeWidth={2} fill="url(#colorTotal)" />
                                             <Line yAxisId="left" type="monotone" dataKey="netWorth" name="순자산" stroke={CHART_COLORS.clay} strokeWidth={2.5} dot={false} />
                                             <Line yAxisId="right" type="monotone" dataKey="debtRatio" name="부채비율 (우축, %)" stroke={CHART_COLORS.rose} strokeWidth={1.5} strokeDasharray="4 4" dot={false} />
+                                            <ReferenceLine yAxisId="left" y={goal.goal} stroke={CHART_COLORS.clay} strokeDasharray="5 5" strokeOpacity={0.6} label={{ value: `목표 ${formatAxisKRW(goal.goal)}`, position: 'insideTopRight', fill: CHART_COLORS.clay, fontSize: 11 }} />
                                             <Legend iconType="circle" wrapperStyle={{ fontSize: '11px', paddingTop: '6px' }} />
                                         </ComposedChart>
                                     </ResponsiveContainer>
                                 </div>
-                            </CollapsibleCard>
+                                <div className="mt-3 pt-3 border-t border-white/5 flex items-center gap-3 text-[13px]">
+                                    {goal.achieved ? (
+                                        <span className="font-semibold text-slate-200">목표 달성 🎉 <span className="text-slate-400 font-normal">(목표 <KRW value={goal.goal} />)</span></span>
+                                    ) : (
+                                        <>
+                                            <span className="text-slate-400 shrink-0">목표까지 <b className="text-slate-200 font-grotesk tabular-nums">{goal.pct.toFixed(0)}%</b></span>
+                                            <div className="flex-1 h-1.5 rounded-full bg-white/5 overflow-hidden min-w-[60px]"><div className="h-full rounded-full" style={{ width: `${Math.min(100, goal.pct)}%`, backgroundColor: CHART_COLORS.clay }} /></div>
+                                            <span className="text-slate-400 shrink-0"><KRW value={goal.remaining} /> 남음</span>
+                                        </>
+                                    )}
+                                </div>
+                            </GlassCard>
                         );
+                    }
                     case 'growth':
                         return (
                             <CollapsibleCard title="자산군별 성장" icon={Icons.Activity} className="h-full min-h-[240px]">
@@ -2246,7 +2126,7 @@ import { getFirestore, doc, onSnapshot, setDoc } from 'firebase/firestore';
                         );
                     case 'cashflow':
                         return (
-                            <CollapsibleCard title="현금흐름 내역" icon={Icons.Banknote} className="h-full min-h-[240px]">
+                            <CollapsibleCard title="월별 현금흐름" icon={Icons.Banknote} className="h-full min-h-[240px]">
                                 <div className="h-full">
                                     <ResponsiveContainer width="100%" height="100%">
                                         <BarChart data={cashFlowData} barGap={2} barCategoryGap="22%">
@@ -2479,77 +2359,61 @@ import { getFirestore, doc, onSnapshot, setDoc } from 'firebase/firestore';
                 }
             };
             const ytdInvest = getYtdInvest();
-            const renderedCards = {};
-            cardOrder.forEach(id => { const el = renderDashboardCard(id); if (el) renderedCards[id] = el; });
+            const cards = {};
+            ['hero', 'net_worth_drivers', 'month_cashflow', 'financial_indicators', 'portfolio', 'growth', 'loan_status', 'loan_trend', 'cashflow', 'yearly_ratio', 'lifetime_earnings']
+                .forEach(id => { cards[id] = renderDashboardCard(id); });
             const prevMonthLiabilities = prevMonthData ? (prevMonthAssets || 0) - (prevMonthNetWorth || 0) : null;
             const kpiDebtRatio = netWorth > 0 ? (liabilitiesExclJeonse / netWorth) * 100 : null;
+            // 카드를 감싸는 칸. 첫 등장 때만 짧게 떠오르고, 순서대로 조금씩 늦게 나옵니다.
+            let cellIndex = 0;
+            const Cell = ({ id, className = '' }) => {
+                if (!cards[id]) return null;
+                const delay = Math.min(cellIndex++, 5) * 30;
+                return <div className={`min-w-0 animate-slide-up-fade ${className}`} style={{ animationDelay: `${delay}ms` }}>{cards[id]}</div>;
+            };
             return (
-                <div className="space-y-6 pb-12 animate-fade-in select-none">
-                    {/* 상단 KPI 한 줄 */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-                        <KpiCard label="순자산" value={netWorth} accent extra={<div className="flex flex-col items-end gap-1"><MiniSparkline series={netWorthSeries} width={112} height={44} /><span className="text-[10px] text-slate-500">최근 1년</span></div>}>
-                            <div><DeltaLine label="전월" diff={prevMonthData ? netWorth - prevMonthNetWorth : null} base={prevMonthNetWorth} /></div>
-                            <div><DeltaLine label="전년" diff={prevYearData ? netWorth - prevNetWorth : null} base={prevNetWorth} /></div>
-                        </KpiCard>
-                        <KpiCard label="총 보유자산" value={totalAssets}>
-                            <div><DeltaLine label="전년" diff={prevYearData ? totalAssets - prevTotalAssets : null} base={prevTotalAssets} /></div>
-                            <div className="text-slate-400 truncate">유동 <KRW value={liquidAssets} /> · 비유동 <KRW value={Math.max(0, totalAssets - liquidAssets)} /></div>
-                        </KpiCard>
-                        <KpiCard label="총 부채" value={liabilitiesExclJeonse} valueClass="text-rose-400">
-                            <div><DeltaLine label="전월" diff={prevMonthData ? liabilitiesExclJeonse - prevMonthLiabilities : null} base={prevMonthLiabilities} /></div>
-                            <div className="text-slate-400 truncate">부채비율 {kpiDebtRatio === null ? '—' : `${Math.round(kpiDebtRatio)}%`} · 순자산 대비</div>
-                        </KpiCard>
-                        <KpiCard label={`투자수익 (${viewYear} YTD)`} value={ytdInvest.ytdInvestProfit}>
-                            <div><DeltaLine label="전년 동기" diff={ytdInvest.hasPrevYtd ? ytdInvest.ytdInvestProfit - ytdInvest.prevYtdInvestProfit : null} base={ytdInvest.prevYtdInvestProfit} /></div>
-                            <div className="text-slate-400 truncate">실현 <KRW value={ytdInvest.ytdStockProfit} /> · 배당 <KRW value={ytdInvest.ytdDividend} /></div>
-                        </KpiCard>
-                    </div>
-                    <div className="grid grid-cols-1 lg:grid-cols-6 gap-6 items-stretch" style={healthCardHeight ? { '--health-card-h': `${healthCardHeight}px` } : undefined}>
-                        {packCardRows(cardOrder.filter(id => renderedCards[id])).map(([cardId, span]) => {
-                            const cardContent = renderedCards[cardId];
-                            const index = cardOrder.indexOf(cardId);
-                            const syncHeight = SYNC_HEIGHT_CARDS.includes(cardId) && healthCardHeight && renderedCards.financial_indicators;
-                            const colSpanClass = `col-span-1 ${LG_SPAN[span]}${syncHeight ? ' lg:h-[var(--health-card-h)]' : ''}`;
-                            const isDraggable = draggableCardId === cardId;
-                            const isBeingDragged = draggedIndex === index;
-                            
-                            return (
-                                <div 
-                                    key={cardId}
-                                    ref={cardId === 'financial_indicators' ? healthCardRef : undefined}
-                                    draggable={isDraggable}
-                                    onDragStart={(e) => handleDragStart(e, index)}
-                                    onDragOver={(e) => handleDragOver(e, index)}
-                                    onDrop={(e) => handleDrop(e, index)}
-                                    onDragEnd={handleDragEnd}
-                                    style={{ 
-                                        animationDelay: `${Math.min(index, 6) * 30}ms` 
-                                    }}
-                                    className={`${colSpanClass} transition-all duration-300 relative group animate-slide-up-fade ${
-                                        isBeingDragged ? 'opacity-40' : ''
-                                    }`}
-                                >
-                                    {/* Drag handle icon in bottom-right, activates dragging only on hover of handle */}
-                                    <div 
-                                        onMouseEnter={() => setDraggableCardId(cardId)}
-                                        onMouseLeave={() => setDraggableCardId(null)}
-                                        className="absolute bottom-3 right-3 opacity-0 group-hover:opacity-65 hover:!opacity-100 transition-all duration-200 cursor-grab active:cursor-grabbing z-50 p-1.5 bg-slate-950/80 rounded-lg border border-white/10 text-slate-400 hover:text-[#3182f6] hover:border-[#3182f6]/30 shadow-lg" 
-                                        title="드래그하여 카드 위치 변경"
-                                    >
-                                        <Icons.GripVertical className="w-3.5 h-3.5" />
-                                    </div>
-                                    {cardContent}
-                                </div>
-                            );
-                        })}
-                    </div>
-                    {cardOrder.join() !== DEFAULT_CARD_ORDER.join() && (
-                        <div className="flex justify-end">
-                            <button onClick={() => { setCardOrder(DEFAULT_CARD_ORDER); saveLayout(DEFAULT_CARD_ORDER); }} className="text-[12px] text-slate-500 hover:text-slate-300 flex items-center gap-1.5 px-2 py-1 rounded-lg hover:bg-white/5 transition-colors">
-                                <Icons.RefreshCw className="w-3 h-3" /> 카드 배치 기본값으로
-                            </button>
+                <div className="space-y-5 pb-12 animate-fade-in select-none">
+                    {/* ① 한눈 요약: 순자산 히어로 + 오른쪽 KPI 3개 */}
+                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 items-stretch">
+                        {Cell({ id: 'hero', className: 'lg:col-span-2' })}
+                        <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 gap-5">
+                            <KpiCard label="총 보유자산" value={totalAssets}>
+                                <div><DeltaLine label="전년" diff={prevYearData ? totalAssets - prevTotalAssets : null} base={prevTotalAssets} /></div>
+                                <div className="text-slate-400 truncate">유동 <KRW value={liquidAssets} /> · 비유동 <KRW value={Math.max(0, totalAssets - liquidAssets)} /></div>
+                            </KpiCard>
+                            <KpiCard label="총 부채" value={liabilitiesExclJeonse} valueClass="text-rose-400">
+                                <div><DeltaLine label="전월" diff={prevMonthData ? liabilitiesExclJeonse - prevMonthLiabilities : null} base={prevMonthLiabilities} /></div>
+                                <div className="text-slate-400 truncate">부채비율 {kpiDebtRatio === null ? '—' : `${Math.round(kpiDebtRatio)}%`} · 순자산 대비</div>
+                            </KpiCard>
+                            <KpiCard label={`투자수익 (${viewYear} YTD)`} value={ytdInvest.ytdInvestProfit}>
+                                <div><DeltaLine label="전년 동기" diff={ytdInvest.hasPrevYtd ? ytdInvest.ytdInvestProfit - ytdInvest.prevYtdInvestProfit : null} base={ytdInvest.prevYtdInvestProfit} /></div>
+                                <div className="text-slate-400 truncate">실현 <KRW value={ytdInvest.ytdStockProfit} /> · 배당 <KRW value={ytdInvest.ytdDividend} /></div>
+                            </KpiCard>
                         </div>
-                    )}
+                    </div>
+
+                    {/* ② 이번 달 */}
+                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 items-stretch">
+                        {Cell({ id: 'net_worth_drivers' })}
+                        {Cell({ id: 'month_cashflow' })}
+                        {Cell({ id: 'financial_indicators' })}
+                    </div>
+
+                    <DashSection title="자산" subtitle="무엇에, 얼마나">
+                        {Cell({ id: 'portfolio' })}
+                        {Cell({ id: 'growth', className: 'lg:col-span-2' })}
+                    </DashSection>
+
+                    <DashSection title="대출" subtitle="얼마나 남았나">
+                        {Cell({ id: 'loan_status', className: 'lg:max-h-[360px]' })}
+                        {Cell({ id: 'loan_trend', className: 'lg:col-span-2 lg:max-h-[360px]' })}
+                    </DashSection>
+
+                    <DashSection title="현금흐름" subtitle="벌고, 쓰고, 모은 것">
+                        {Cell({ id: 'cashflow', className: 'lg:col-span-2' })}
+                        {Cell({ id: 'yearly_ratio' })}
+                        {Cell({ id: 'lifetime_earnings', className: 'lg:col-span-3' })}
+                    </DashSection>
                 </div>
             );
         });
