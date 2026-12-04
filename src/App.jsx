@@ -1650,6 +1650,18 @@ import { getFirestore, doc, onSnapshot, setDoc } from 'firebase/firestore';
             </GlassCard>
         );
 
+        // 한 달 예산(budget)을 수입·지출·저축·투자로 합산. 숨김 항목은 뺍니다.
+        // 월별 현금흐름 차트와 이번 달 현금흐름 카드가 같은 값을 쓰도록 이 함수 하나만 씁니다.
+        const sumBudgetMonth = (monthData, meta) => {
+            const out = { income: 0, expense: 0, saving: 0, invest: 0 };
+            const KEY = { INCOME: 'income', EXPENSE: 'expense', SAVING: 'saving', INVEST: 'invest' };
+            (monthData?.budget || []).forEach(b => {
+                const k = KEY[normalizeCategory(b.category, 'budget')];
+                if (k && !isItemHidden(b, 'budget', meta)) out[k] += evaluateFormula(b.amount) || 0;
+            });
+            return out;
+        };
+
         const DRIVER_LABELS = { SAVINGS: '예적금·현금', INVESTMENT: '주식·펀드', COIN: '가상자산', REAL_ESTATE: '부동산', PENSION: '연금' };
 
         // 이번 달 순자산 변화 요인: 자산군별 증감 + 부채 증감(상환은 순자산에 +)
@@ -1934,12 +1946,7 @@ import { getFirestore, doc, onSnapshot, setDoc } from 'firebase/firestore';
                 return result;
             }), [safeData, recentMonths]);
             const cashFlowData = useMemo(() => recentMonths.map(month => {
-                const d = safeData[month];
-                const income = (d?.budget || []).filter(b => normalizeCategory(b.category, 'budget') === 'INCOME' && !isItemHidden(b, 'budget', safeData.meta)).reduce((a,b)=>a+(evaluateFormula(b.amount) || 0), 0);
-                const expense = (d?.budget || []).filter(b => normalizeCategory(b.category, 'budget') === 'EXPENSE' && !isItemHidden(b, 'budget', safeData.meta)).reduce((a,b)=>a+(evaluateFormula(b.amount) || 0), 0);
-                const saving = (d?.budget || []).filter(b => normalizeCategory(b.category, 'budget') === 'SAVING' && !isItemHidden(b, 'budget', safeData.meta)).reduce((a,b)=>a+(evaluateFormula(b.amount) || 0), 0);
-                const invest = (d?.budget || []).filter(b => normalizeCategory(b.category, 'budget') === 'INVEST' && !isItemHidden(b, 'budget', safeData.meta)).reduce((a,b)=>a+(evaluateFormula(b.amount) || 0), 0);
-                
+                const { income, expense, saving, invest } = sumBudgetMonth(safeData[month], safeData.meta);
                 return {
                     name: month,
                     income: income,
@@ -2103,6 +2110,54 @@ import { getFirestore, doc, onSnapshot, setDoc } from 'firebase/firestore';
                                     )}
                                 </div>
                             </GlassCard>
+                        );
+                    }
+                    case 'month_cashflow': {
+                        const cur = sumBudgetMonth(currentData, safeData.meta);
+                        const prev = prevMonthData ? sumBudgetMonth(prevMonthData, safeData.meta) : null;
+                        const empty = !cur.income && !cur.expense && !cur.saving && !cur.invest;
+                        const rate = savingsRate(cur);
+                        const status = savingsRateStatus(rate);
+                        const rows = [
+                            { key: 'income', label: '수입', color: CHART_COLORS.slate, compare: true },
+                            { key: 'expense', label: '지출', color: CHART_COLORS.rose, compare: true },
+                            { key: 'saving', label: '저축', color: CHART_COLORS.sage },
+                            { key: 'invest', label: '투자', color: CHART_COLORS.mauve },
+                        ];
+                        return (
+                            <CollapsibleCard title="이번 달 현금흐름" className="h-full" headerExtra={<span className="text-[12px] text-slate-500 font-grotesk">{viewDate}</span>}>
+                                {empty ? (
+                                    <p className="text-sm text-slate-500 my-auto py-6 text-center">이번 달 수입·지출 데이터가 없어요</p>
+                                ) : (
+                                    <div className="flex flex-col h-full justify-between gap-4">
+                                        <div className="flex flex-col">
+                                            {rows.map(r => {
+                                                const diff = r.compare && prev ? cur[r.key] - prev[r.key] : null;
+                                                return (
+                                                    <div key={r.key} className="flex items-center justify-between py-2 border-b border-white/5 last:border-b-0 text-[13px]">
+                                                        <span className="flex items-center gap-2 text-slate-400"><span className="w-2 h-2 rounded-sm" style={{ backgroundColor: r.color }} />{r.label}</span>
+                                                        <span className="flex items-baseline gap-2 font-grotesk">
+                                                            {diff !== null && diff !== 0 && (
+                                                                <span className={`text-[11px] ${diff > 0 ? 'text-rose-400' : 'text-[#4e8ff8]'}`}>{diff > 0 ? '▲' : '▼'} <KRW value={Math.abs(diff)} /></span>
+                                                            )}
+                                                            <KRW value={cur[r.key]} className="font-bold text-slate-200" />
+                                                        </span>
+                                                    </div>
+                                                );
+                                            })}
+                                        </div>
+                                        <div>
+                                            <div className="flex items-baseline justify-between text-[13px] mb-1.5">
+                                                <span className="text-slate-400">적립률 <span className="text-slate-500">(저축+투자)</span></span>
+                                                <span className="font-bold font-grotesk tabular-nums text-slate-200">{rate === null ? '—' : `${rate.toFixed(1)}%`}</span>
+                                            </div>
+                                            <div className="h-2 rounded-full bg-white/5 overflow-hidden">
+                                                {rate !== null && <div className="h-full rounded-full" style={{ width: `${Math.min(100, Math.max(0, rate))}%`, backgroundColor: STATUS_COLORS[status] }} />}
+                                            </div>
+                                        </div>
+                                    </div>
+                                )}
+                            </CollapsibleCard>
                         );
                     }
                     case 'growth':
