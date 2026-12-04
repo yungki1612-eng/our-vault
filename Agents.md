@@ -227,6 +227,7 @@ our-vault/
 
 | 날짜 | 변경 내용 |
 |---|---|
+| 2026-12-04 | **속도 개선**: 미사용 편집기(엑셀형 시트·CSV·대출 계산기)·카드·아이콘 삭제(`App.jsx` 4,815→약 3,050줄). Tailwind CDN → 빌드 시 CSS(v3.4, PostCSS). Firebase compat → modular(gzip 156→102KB). 저장 칩 30초 시계를 `SyncStatusChips`로 분리, `Dashboard`를 `React.memo`로 감싸고 `key={lastUpdated}` 재생성 제거 → 데이터가 바뀌어도 차트 기간 선택 유지. Sheets 자동 동기화가 내용이 같으면 화면을 다시 그리지 않음. 클라우드 수신 시 '저장 중…'에 멈추던 버그 수정. 첫 로딩 JS+CSS gzip 약 351KB(+Tailwind CDN 런타임) → 약 300KB |
 | 2026-08-13 | Dashboard YoY ↔ MoM 비교 토글 추가 |
 | 2026-08-13 | 자산 흐름 차트 기간 줌 (1Y/3Y/5Y/ALL) 추가 |
 | 2026-08-13 | **버그 수정**: YoY 계산에 `getPreviousMonth`(전월) 사용하던 문제를 전년 동월로 수정 |
