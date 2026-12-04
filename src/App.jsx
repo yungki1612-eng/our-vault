@@ -1811,8 +1811,6 @@ import { getFirestore, doc, onSnapshot, setDoc } from 'firebase/firestore';
         // privacyMode prop은 직접 쓰지 않지만, 금액 숨기기 전환 시 KRW 툴팁(PRIVACY_STATE)을 갱신하려면 다시 그려야 해서 넘깁니다.
         const Dashboard = React.memo(({ data = {}, onUpdate, viewDate: viewDateProp, setViewDate: setViewDateProp }) => {
             const safeData = data || {};
-            // --- Card Drag & Drop Layout Order ---
-            // 순자산·총자산·부채·투자수익은 상단 KPI 한 줄로 고정하고, 아래 카드만 드래그로 배치합니다.
             const allMonths = useMemo(() => Object.keys(safeData).filter(isMonthKey).sort(), [safeData]);
             const [viewDateLocal, setViewDateLocal] = useState(() => {
                 const today = new Date();
@@ -2140,7 +2138,7 @@ import { getFirestore, doc, onSnapshot, setDoc } from 'firebase/firestore';
                                         </div>
                                         <div>
                                             <div className="flex items-baseline justify-between text-[13px] mb-1.5">
-                                                <span className="text-slate-400">적립률 <span className="text-slate-500">(저축+투자)</span></span>
+                                                <span className="text-slate-400 cursor-help" title="적립률 = (저축 + 투자) ÷ 수입. 재무건전성 카드의 저축률은 (수입 − 지출) ÷ 수입이라 값이 다를 수 있어요.">적립률 <span className="text-slate-500">(저축+투자) ⓘ</span></span>
                                                 <span className="font-bold font-grotesk tabular-nums text-slate-200">{rate === null ? '—' : `${rate.toFixed(1)}%`}</span>
                                             </div>
                                             <div className="h-2 rounded-full bg-white/5 overflow-hidden">
@@ -2264,7 +2262,6 @@ import { getFirestore, doc, onSnapshot, setDoc } from 'firebase/firestore';
                             return (
                                 <CollapsibleCard
                                     title="재무건전성"
-                                   
                                     className="h-full"
                                     headerExtra={
                                         <div className="flex items-center gap-2">
