@@ -4,7 +4,7 @@ import {
     LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, Legend,
     ResponsiveContainer, BarChart, Bar, ComposedChart, Area, ReferenceLine
 } from 'recharts';
-import { goalProgress, savingsRate, savingsRateStatus, comparableBudget } from './lib/dashboardMetrics.js';
+import { goalProgress, savingsRate, savingsRateStatus, comparableBudget, parseGoalEok, goalEta } from './lib/dashboardMetrics.js';
 import { initializeApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, onAuthStateChanged, signOut } from 'firebase/auth';
 import { getFirestore, doc, onSnapshot, setDoc } from 'firebase/firestore';
@@ -1619,6 +1619,38 @@ import { getFirestore, doc, onSnapshot, setDoc } from 'firebase/firestore';
             );
         };
 
+        // 순자산 목표 금액 편집(억 단위). 빈칸 저장 = 기본값(10억)으로 되돌리기.
+        const GoalEditor = ({ goal, onSave }) => {
+            const [editing, setEditing] = useState(false);
+            const [text, setText] = useState('');
+            const commit = () => {
+                const v = parseGoalEok(text);
+                if (v === 'reset') onSave(null);
+                else if (v !== null && v !== goal) onSave(v);
+                setEditing(false);
+            };
+            if (editing) {
+                return (
+                    <span className="flex items-center gap-1 shrink-0 text-slate-400">
+                        목표
+                        <input autoFocus inputMode="decimal" value={text} placeholder={String(+(goal / 1e8).toFixed(2))}
+                            onChange={e => setText(e.target.value)} onBlur={commit}
+                            onKeyDown={e => { if (e.key === 'Enter') commit(); if (e.key === 'Escape') setEditing(false); }}
+                            aria-label="순자산 목표 (억 원)"
+                            className="w-16 text-right text-[13px] font-bold font-grotesk bg-white/5 border border-[#3182f6]/50 rounded px-1.5 py-0.5 text-white outline-none" />
+                        억
+                    </span>
+                );
+            }
+            return (
+                <button type="button" onClick={() => { setText(String(+(goal / 1e8).toFixed(2))); setEditing(true); }}
+                    title="눌러서 순자산 목표 바꾸기 (억 단위, 비우면 기본 10억)"
+                    className="shrink-0 text-slate-400 hover:text-white px-1.5 py-0.5 rounded hover:bg-white/5 transition-colors">
+                    목표 <KRW value={goal} className="font-semibold text-slate-200" /> <span aria-hidden="true">✎</span>
+                </button>
+            );
+        };
+
         // 대시보드 주제 묶음: 작은 소제목 + 3칸 그리드
         const DashSection = ({ title, subtitle, children }) => (
             <section className="space-y-3 pt-3">
@@ -1956,6 +1988,15 @@ import { getFirestore, doc, onSnapshot, setDoc } from 'firebase/firestore';
             const allocationItems = Object.keys(ASSET_CATEGORIES)
                 .map(k => portfolioData.find(p => p.key === k) || { key: k, label: DRIVER_LABELS[k] || ASSET_CATEGORIES[k].label, value: 0, color: ASSET_CATEGORIES[k].color })
                 .filter(it => it.value > 0 || assetTargets[it.key] !== undefined);
+            // 순자산 목표 저장. null이면 기본값(10억)으로 되돌림. meta.goals의 다른 키는 유지합니다.
+            const updateNetWorthGoal = (value) => {
+                const nextData = JSON.parse(JSON.stringify(safeData));
+                if (!nextData.meta) nextData.meta = {};
+                const g = { ...(nextData.meta.goals || {}) };
+                if (value === null) delete g.netWorth; else g.netWorth = value;
+                nextData.meta.goals = g;
+                onUpdate(nextData);
+            };
             const updateAssetTarget = (key, value) => {
                 const nextData = JSON.parse(JSON.stringify(safeData));
                 if (!nextData.meta) nextData.meta = {};
@@ -2088,16 +2129,33 @@ import { getFirestore, doc, onSnapshot, setDoc } from 'firebase/firestore';
                                         </ComposedChart>
                                     </ResponsiveContainer>
                                 </div>
-                                <div className="mt-3 pt-3 border-t border-white/5 flex items-center gap-3 text-[13px]">
-                                    {goal.achieved ? (
-                                        <span className="font-semibold text-slate-200">목표 달성 🎉 <span className="text-slate-400 font-normal">(목표 <KRW value={goal.goal} />)</span></span>
-                                    ) : (
-                                        <>
-                                            <span className="text-slate-400 shrink-0">목표까지 <b className="text-slate-200 font-grotesk tabular-nums privacy-amount">{goal.pct.toFixed(0)}%</b></span>
-                                            <div className="flex-1 h-1.5 rounded-full bg-white/5 overflow-hidden min-w-[60px]"><div className="h-full rounded-full" style={{ width: `${Math.min(100, goal.pct)}%`, backgroundColor: CHART_COLORS.clay }} /></div>
-                                            <span className="text-slate-400 shrink-0"><KRW value={goal.remaining} /> 남음</span>
-                                        </>
-                                    )}
+                                <div className="mt-3 pt-3 border-t border-white/5 flex flex-col gap-1.5 text-[13px]">
+                                    <div className="flex items-center gap-3 flex-wrap">
+                                        {goal.achieved ? (
+                                            <span className="font-semibold text-slate-200 flex-1">목표 달성 🎉</span>
+                                        ) : (
+                                            <>
+                                                <span className="text-slate-400 shrink-0">목표까지 <b className="text-slate-200 font-grotesk tabular-nums privacy-amount">{goal.pct.toFixed(0)}%</b></span>
+                                                <div className="flex-1 h-1.5 rounded-full bg-white/5 overflow-hidden min-w-[60px]"><div className="h-full rounded-full" style={{ width: `${Math.min(100, goal.pct)}%`, backgroundColor: CHART_COLORS.clay }} /></div>
+                                                <span className="text-slate-400 shrink-0"><KRW value={goal.remaining} /> 남음</span>
+                                            </>
+                                        )}
+                                        <GoalEditor goal={goal.goal} onSave={updateNetWorthGoal} />
+                                    </div>
+                                    {!goal.achieved && (() => {
+                                        const series = fullGrowthData.filter(d => d.name <= viewDate).map(d => d.netWorth);
+                                        const eta = goalEta(series, goal.goal, viewDate);
+                                        const [ey, em] = (eta.etaMonth || '').split('-').map(Number);
+                                        const span = eta.monthsLeft ? `${eta.monthsLeft >= 12 ? `${Math.floor(eta.monthsLeft / 12)}년 ` : ''}${eta.monthsLeft % 12 ? `${eta.monthsLeft % 12}개월` : ''}`.trim() : '';
+                                        return (
+                                            <div className="text-[12px] text-slate-400">
+                                                {eta.status === 'insufficient' && '예상 시점은 데이터가 6개월 이상 쌓이면 보여드려요'}
+                                                {eta.status === 'declining' && '최근 1년 순자산이 늘지 않아 지금 속도로는 목표에 닿지 않아요'}
+                                                {eta.status === 'too-far' && <>최근 1년 평균 월 <KRW value={eta.pace} signed /> 속도면 50년 이상 걸려요</>}
+                                                {eta.status === 'eta' && <>최근 1년 평균 월 <KRW value={eta.pace} signed className="text-slate-200" /> 속도면 <b className="text-slate-200">{ey}년 {em}월</b> 달성 예상 <span className="text-slate-500">(약 {span} 뒤)</span></>}
+                                            </div>
+                                        );
+                                    })()}
                                 </div>
                             </GlassCard>
                         );
