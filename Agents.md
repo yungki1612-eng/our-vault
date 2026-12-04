@@ -3,7 +3,7 @@
 ## Overview
 
 `our-vault`는 **Yungki & Sua** 부부의 자산을 실시간으로 추적·시각화하는 개인 재무 대시보드입니다.  
-단일 HTML 파일(`index.html`) 안에 React, Tailwind CSS, Recharts, Firebase가 모두 포함된 SPA 구조로 동작합니다.
+Vite + React SPA입니다. 앱 로직과 컴포넌트는 대부분 `src/App.jsx` 한 파일에 있고, Cloudflare Pages가 `main` 푸시 시 자동 빌드·배포합니다.
 
 ---
 
@@ -11,30 +11,30 @@
 
 | Layer | Library / Service | Version |
 |---|---|---|
-| UI Framework | React (CDN, UMD) | 18.2.0 |
-| Transpiler | Babel Standalone | 7.23.5 |
-| Styling | Tailwind CSS (CDN) | 3.x |
-| Charts | Recharts (CDN) | 2.5.0 |
-| Database | Firebase Firestore | 10.x (modular) |
+| Build | Vite (+ @vitejs/plugin-react) | 5.x |
+| UI Framework | React (npm) | 18.2.0 |
+| Styling | Tailwind CSS (CDN, `index.html`의 인라인 config) + `style.css` 테마 블록 | 3.x |
+| Charts | Recharts (npm) | 2.5.0 |
+| Database | Firebase Firestore (npm, `firebase/compat`) | 10.x |
 | Auth | Firebase Auth — Google 로그인 (허용 계정만) | — |
 | Fonts | Outfit (body), Space Grotesk (figures) | Google Fonts |
 
-> **중요:** 빌드 도구(Vite, Webpack 등) 없이 CDN으로만 동작합니다. `import` 문 대신 전역 변수(`React`, `ReactDOM`, `Recharts` 등)를 사용합니다.
+> **중요:** React·Recharts·Firebase는 npm 패키지를 `import`로 씁니다. Tailwind만 CDN이라 빌드 없이 클래스가 런타임에 생성됩니다. 변경 후 `npm run build`가 통과해야 합니다(Claude Code 훅이 자동 검사).
 
 ---
 
 ## Architecture
 
 ```
-index.html  (단일 파일 SPA)
-├── <style>         — Glassmorphism CSS, Tailwind 확장
-├── <script type="text/babel">
-│   ├── 전역 유틸   — formatCurrency, evaluateFormula, getPreviousMonth ...
-│   ├── 상수        — ASSET_CATEGORIES, BUDGET_CATEGORIES, LOAN_CATEGORIES ...
-│   ├── Firebase    — initFirebase(), 실시간 Firestore 동기화
-│   ├── 컴포넌트     — Dashboard, GenericSpreadsheet ...
-│   └── App         — 최상위 상태(safeData) 관리, 탭 라우팅
-└── <div id="root"> — ReactDOM.render 대상
+index.html          — Vite 엔트리. Tailwind CDN·config, 공통 CSS, <div id="root">
+src/main.jsx        — createRoot 마운트, style.css import
+src/App.jsx
+├── 전역 유틸   — formatCurrency, evaluateFormula, getPreviousMonth ...
+├── 상수        — ASSET_CATEGORIES, BUDGET_CATEGORIES, LOAN_CATEGORIES, CHART_COLORS ...
+├── Firebase    — 초기화, Google 로그인, 실시간 Firestore 동기화
+├── 컴포넌트     — Dashboard, GenericSpreadsheet, KpiCard ...
+└── App         — 최상위 상태(safeData) 관리, 탭 라우팅
+style.css           — 전역 스타일 + 클로드 뉴트럴 테마(라이트/다크) 덮어쓰기
 ```
 
 ### 상태 관리 패턴
@@ -154,8 +154,8 @@ chartZoom: '1Y' | '3Y' | '5Y' | 'ALL'   ← Dashboard useState
 
 ## 코딩 컨벤션
 
-1. **단일 파일 원칙**: 모든 로직은 `index.html` 안에 유지합니다. 외부 `.js` 파일로 분리하지 않습니다.
-2. **React Hooks**: `useState`, `useMemo`, `useEffect`, `useCallback`만 사용합니다 (CDN UMD 빌드 제한).
+1. **파일 구성**: 앱 로직은 `src/App.jsx`에 둡니다(현재 관례). 큰 컴포넌트를 분리할 때만 `src/components/`를 씁니다.
+2. **React Hooks**: 표준 훅(`useState`, `useMemo`, `useEffect`, `useCallback`, `useRef` 등)을 `react`에서 import해 씁니다.
 3. **Tailwind 우선**: 인라인 `style` prop은 동적 값(차트 색상, 퍼센트 등)에만 사용합니다.
 4. **수식 평가**: 셀 값 계산 시 항상 `evaluateFormula()` 를 통해 접근합니다.
 5. **onUpdate 패턴**: 상태 변경은 반드시 `onUpdate(newData)` 를 통해 최상위로 올리고, Firebase에 자동 동기화합니다.
@@ -214,7 +214,7 @@ Firestore
 
 ```
 our-vault/
-├── index.html          ← Vite 엔트리 (Tailwind CDN, Google API 스크립트)
+├── index.html          ← Vite 엔트리 (Tailwind CDN·config, 공통 CSS)
 ├── src/
 │   ├── main.jsx        ← React 마운트 진입점
 │   ├── App.jsx         ← 앱 전체 로직·컴포넌트
@@ -223,6 +223,8 @@ our-vault/
 ├── vite.config.js      ← Vite 설정
 ├── DESIGN.md           ← Toss 디자인 시스템 레퍼런스
 ├── blueprint.md        ← 초기 기획 문서
+├── firestore.rules     ← 접근 규칙 (firebase deploy로 별도 배포)
+├── .claude/            ← Claude Code 프로젝트 설정 (권한·빌드 검사 훅·개발 서버)
 └── Agents.md           ← 이 파일 (AI Agent 가이드)
 ```
 
