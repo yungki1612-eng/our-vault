@@ -4,9 +4,9 @@ import {
     LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, Legend,
     ResponsiveContainer, BarChart, Bar, ComposedChart, Area
 } from 'recharts';
-import firebase from 'firebase/compat/app';
-import 'firebase/compat/auth';
-import 'firebase/compat/firestore';
+import { initializeApp } from 'firebase/app';
+import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, onAuthStateChanged, signOut } from 'firebase/auth';
+import { getFirestore, doc, onSnapshot, setDoc } from 'firebase/firestore';
 
         // ResizeObserver Polyfill
         if (typeof ResizeObserver === 'undefined') {
@@ -35,9 +35,9 @@ import 'firebase/compat/firestore';
           appId: "1:154724593376:web:7d3876ff45ddd4e02faa85"
         };
 
-        firebase.initializeApp(firebaseConfig);
-        const auth = firebase.auth();
-        const db = firebase.firestore();
+        const firebaseApp = initializeApp(firebaseConfig);
+        const auth = getAuth(firebaseApp);
+        const db = getFirestore(firebaseApp);
         const appId = 'financial-app-v1';
 
         // 접근 허용 계정 (UX용 1차 확인 — 실제 차단은 firestore.rules에서 수행)
@@ -45,14 +45,14 @@ import 'firebase/compat/firestore';
         const ALLOWED_EMAILS = ['yungki1612@gmail.com'];
         const isAllowedUser = (u) => !!(u && !u.isAnonymous && u.email && ALLOWED_EMAILS.includes(u.email.toLowerCase()));
         const signInWithGoogle = async () => {
-            const provider = new firebase.auth.GoogleAuthProvider();
+            const provider = new GoogleAuthProvider();
             provider.setCustomParameters({ prompt: 'select_account' });
             try {
-                await auth.signInWithPopup(provider);
+                await signInWithPopup(auth, provider);
             } catch (e) {
                 // 팝업 차단(모바일 Safari 등) 시 리다이렉트로 재시도
                 if (e && (e.code === 'auth/popup-blocked' || e.code === 'auth/operation-not-supported-in-this-environment')) {
-                    await auth.signInWithRedirect(provider);
+                    await signInWithRedirect(auth, provider);
                 } else {
                     throw e;
                 }
@@ -2694,8 +2694,8 @@ import 'firebase/compat/firestore';
             useEffect(() => {
                 if (!auth) return;
                 // 익명 로그인 제거: Google 로그인한 허용 계정만 동기화합니다.
-                const unsubscribe = auth.onAuthStateChanged((u) => {
-                    if (u && u.isAnonymous) { auth.signOut(); setUser(null); }
+                const unsubscribe = onAuthStateChanged(auth, (u) => {
+                    if (u && u.isAnonymous) { signOut(auth); setUser(null); }
                     else setUser(u);
                     setAuthReady(true);
                 });
@@ -2706,9 +2706,9 @@ import 'firebase/compat/firestore';
                 localStorage.setItem('fm_sync_id', syncId);
                 setCloudHydrated(false);
                 lastSyncedJsonRef.current = null;
-                const docRef = db.doc(`artifacts/${appId}/public/data/financial_sheets/${syncId}`);
-                const unsubscribe = docRef.onSnapshot((docSnap) => {
-                    if (docSnap.exists) {
+                const docRef = doc(db, `artifacts/${appId}/public/data/financial_sheets/${syncId}`);
+                const unsubscribe = onSnapshot(docRef, (docSnap) => {
+                    if (docSnap.exists()) {
                         const cloudData = docSnap.data();
                         const cloudJson = JSON.stringify(cloudData);
                         lastSyncedJsonRef.current = cloudJson;
@@ -2730,7 +2730,7 @@ import 'firebase/compat/firestore';
                 if (json === lastSyncedJsonRef.current) return;
                 setIsSyncing(true);
                 const timeoutId = setTimeout(async () => {
-                    try { await db.doc(`artifacts/${appId}/public/data/financial_sheets/${syncId}`).set(financialData); lastSyncedJsonRef.current = json; setLastSavedAt(Date.now()); setSyncError(null); }
+                    try { await setDoc(doc(db, `artifacts/${appId}/public/data/financial_sheets/${syncId}`), financialData); lastSyncedJsonRef.current = json; setLastSavedAt(Date.now()); setSyncError(null); }
                     catch (err) { console.error('Firestore 저장 오류:', err); setSyncError(err.code || 'error'); }
                     finally { setIsSyncing(false); }
                 }, 1500);
@@ -2885,7 +2885,7 @@ import 'firebase/compat/firestore';
                             ) : blocked ? (
                                 <>
                                     <div className="text-rose-400 text-sm">접근 권한이 없는 계정입니다.<br/>({user.email})</div>
-                                    <button onClick={() => auth.signOut()} className="w-full py-3 rounded-xl bg-white/10 hover:bg-white/20 font-bold">다른 계정으로 로그인</button>
+                                    <button onClick={() => signOut(auth)} className="w-full py-3 rounded-xl bg-white/10 hover:bg-white/20 font-bold">다른 계정으로 로그인</button>
                                 </>
                             ) : (
                                 <>
@@ -3004,7 +3004,7 @@ import 'firebase/compat/firestore';
                                 </nav>
                                 <div className="mt-auto flex flex-col items-center gap-2 pt-3 border-t border-white/5 w-full">
                                     <div className="w-9 h-9 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-[13px] font-bold text-slate-300" title={user?.email || ''}>{user?.email ? user.email[0].toUpperCase() : '-'}</div>
-                                    <button onClick={() => auth.signOut()} title="로그아웃" aria-label="로그아웃" className="text-[11px] font-semibold text-slate-500 hover:text-slate-200 transition-colors">로그아웃</button>
+                                    <button onClick={() => signOut(auth)} title="로그아웃" aria-label="로그아웃" className="text-[11px] font-semibold text-slate-500 hover:text-slate-200 transition-colors">로그아웃</button>
                                 </div>
                             </aside>
 
