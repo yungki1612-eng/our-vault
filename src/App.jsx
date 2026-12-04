@@ -1774,6 +1774,32 @@ import { getFirestore, doc, onSnapshot, setDoc } from 'firebase/firestore';
             );
         };
 
+        // 헤더 저장 상태 칩. 'n분 전' 갱신용 30초 시계를 이 안에 두어, 시계가 돌 때 칩만 다시 그려지게 합니다.
+        const SyncStatusChips = ({ syncError, isSyncing, cloudHydrated, lastSavedAt, onOpen }) => {
+            const [nowTick, setNowTick] = useState(Date.now());
+            useEffect(() => { const id = setInterval(() => setNowTick(Date.now()), 30000); return () => clearInterval(id); }, []);
+            const syncStatus = (() => {
+                const ago = (t) => { const sec = Math.max(0, Math.round((nowTick - t) / 1000)); return sec < 60 ? '방금' : sec < 3600 ? `${Math.floor(sec / 60)}분 전` : `${Math.floor(sec / 3600)}시간 전`; };
+                if (syncError) return { label: '저장 실패', title: `클라우드 저장에 실패했어요 (${syncError}). 입력한 내용은 이 기기에 남아 있어요.`, chip: 'bg-rose-500/10 border-rose-500/40 text-rose-400', dot: 'bg-rose-400' };
+                if (isSyncing) return { label: '저장 중…', title: '변경 내용을 클라우드에 저장하고 있어요.', chip: 'bg-amber-500/10 border-amber-500/30 text-amber-400', dot: 'bg-amber-400 animate-pulse' };
+                if (!cloudHydrated) return { label: '불러오는 중…', title: '클라우드 데이터를 불러오고 있어요.', chip: 'bg-white/5 border-white/10 text-slate-400', dot: 'bg-slate-400 animate-pulse' };
+                return { label: lastSavedAt ? `저장됨 · ${ago(lastSavedAt)}` : '저장됨', title: `클라우드와 동기화됨${lastSavedAt ? ` (${new Date(lastSavedAt).toLocaleTimeString('ko-KR')})` : ''}`, chip: 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400', dot: 'bg-emerald-400' };
+            })();
+            return (
+                <>
+                    {/* Mobile: icon-only sync button */}
+                    <button onClick={onOpen} className={`sm:hidden p-1.5 rounded-full border flex items-center ${syncStatus.chip}`} title={syncStatus.label}>
+                        <div className={`w-1.5 h-1.5 rounded-full ${syncStatus.dot}`} />
+                    </button>
+                    {/* Desktop: 실제 동기화 상태 (클릭 시 동기화 키 설정) */}
+                    <button onClick={onOpen} title={syncStatus.title} className={`hidden sm:flex text-[12px] font-semibold rounded-full px-3 py-1 items-center gap-1.5 border transition-colors hover:brightness-125 ${syncStatus.chip}`}>
+                        <div className={`w-1.5 h-1.5 rounded-full ${syncStatus.dot}`} />
+                        <span>{syncStatus.label}</span>
+                    </button>
+                </>
+            );
+        };
+
         // 가로 막대 목록 (대출 현황 등)
         const BarList = ({ rows, muted = false }) => {
             const max = Math.max(1, ...rows.map(r => r.value));
@@ -1792,7 +1818,8 @@ import { getFirestore, doc, onSnapshot, setDoc } from 'firebase/firestore';
             );
         };
 
-                const Dashboard = ({ data = {}, onUpdate, viewDate: viewDateProp, setViewDate: setViewDateProp }) => {
+        // 데이터·보는 달이 바뀔 때만 다시 그리도록 memo로 감쌉니다 (저장 칩 시계 등 App의 다른 상태 변화는 무시).
+        const Dashboard = React.memo(({ data = {}, onUpdate, viewDate: viewDateProp, setViewDate: setViewDateProp }) => {
             const safeData = data || {};
             // --- Card Drag & Drop Layout Order ---
             // 순자산·총자산·부채·투자수익은 상단 KPI 한 줄로 고정하고, 아래 카드만 드래그로 배치합니다.
@@ -1916,7 +1943,7 @@ import { getFirestore, doc, onSnapshot, setDoc } from 'firebase/firestore';
                 return rows.flat();
             };
 
-            const allMonths = Object.keys(safeData).filter(isMonthKey).sort();
+            const allMonths = useMemo(() => Object.keys(safeData).filter(isMonthKey).sort(), [safeData]);
             const [viewDateLocal, setViewDateLocal] = useState(() => {
                 const today = new Date();
                 const key = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`;
@@ -2023,7 +2050,7 @@ import { getFirestore, doc, onSnapshot, setDoc } from 'firebase/firestore';
 
             const totalIncome = (currentData.budget || []).filter(b => normalizeCategory(b.category, 'budget') === 'INCOME' && !isItemHidden(b, 'budget', data.meta)).reduce((a,b) => a + (evaluateFormula(b.amount) || 0), 0);
             const totalExpense = (currentData.budget || []).filter(b => normalizeCategory(b.category, 'budget') === 'EXPENSE' && !isItemHidden(b, 'budget', data.meta)).reduce((a,b) => a + (evaluateFormula(b.amount) || 0), 0);
-            const fullGrowthData = allMonths.map(month => {
+            const fullGrowthData = useMemo(() => allMonths.map(month => {
                 const d = safeData[month];
                 const assets = (d?.assets || []).filter(a => !isItemHidden(a, 'assets', safeData.meta)).reduce((a,b)=>a+(evaluateFormula(b.value) || 0), 0);
                 const loans = (d?.loans || []).filter(l => normalizeCategory(l.category, 'loans') !== 'LEASE' && !isItemHidden(l, 'loans', safeData.meta)).reduce((a,b)=>a+(evaluateFormula(b.amount) || 0), 0);
@@ -2035,17 +2062,17 @@ import { getFirestore, doc, onSnapshot, setDoc } from 'firebase/firestore';
                     dr = Math.min((loans / netAssets) * 100, 400);
                 }
                 return { name: month, assets: assets, netWorth: netAssets, debtRatio: parseFloat(dr.toFixed(1)) };
-            });
-            const recentMonths = allMonths.slice(Math.max(0, allMonths.indexOf(viewDate) - 11), allMonths.indexOf(viewDate) + 1);
-            const assetGrowthData = recentMonths.map(month => {
+            }), [safeData, allMonths]);
+            const recentMonths = useMemo(() => allMonths.slice(Math.max(0, allMonths.indexOf(viewDate) - 11), allMonths.indexOf(viewDate) + 1), [allMonths, viewDate]);
+            const assetGrowthData = useMemo(() => recentMonths.map(month => {
                 const d = safeData[month];
                 const result = { name: month };
                 Object.keys(ASSET_CATEGORIES).forEach(key => {
                     result[ASSET_CATEGORIES[key].label] = (d?.assets || []).filter(a => normalizeCategory(a.category, 'assets') === key && !isItemHidden(a, 'assets', safeData.meta)).reduce((acc, cur) => acc + (evaluateFormula(cur.value) || 0), 0);
                 });
                 return result;
-            });
-            const cashFlowData = recentMonths.map(month => {
+            }), [safeData, recentMonths]);
+            const cashFlowData = useMemo(() => recentMonths.map(month => {
                 const d = safeData[month];
                 const income = (d?.budget || []).filter(b => normalizeCategory(b.category, 'budget') === 'INCOME' && !isItemHidden(b, 'budget', safeData.meta)).reduce((a,b)=>a+(evaluateFormula(b.amount) || 0), 0);
                 const expense = (d?.budget || []).filter(b => normalizeCategory(b.category, 'budget') === 'EXPENSE' && !isItemHidden(b, 'budget', safeData.meta)).reduce((a,b)=>a+(evaluateFormula(b.amount) || 0), 0);
@@ -2061,7 +2088,7 @@ import { getFirestore, doc, onSnapshot, setDoc } from 'firebase/firestore';
                     savingsRate: income > 0 ? parseFloat(((income - expense) / income * 100).toFixed(1)) : 0,
                     investmentShare: income > 0 ? parseFloat((invest / income * 100).toFixed(1)) : 0
                 };
-            });
+            }), [safeData, recentMonths]);
             const portfolioData = Object.keys(ASSET_CATEGORIES).map(catKey => {
                 const categoryItems = (currentData.assets || []).filter(a => normalizeCategory(a.category, 'assets') === catKey && !isItemHidden(a, 'assets', safeData.meta));
                 let val = categoryItems.reduce((a,b)=>a+(evaluateFormula(b.value) || 0), 0);
@@ -2524,7 +2551,7 @@ import { getFirestore, doc, onSnapshot, setDoc } from 'firebase/firestore';
                     )}
                 </div>
             );
-        };
+        });
 
                 const SyncModal = ({ isOpen, onClose, currentId, onSyncIdChange }) => {
             const [inputValue, setInputValue] = useState(''); if (!isOpen) return null;
@@ -2645,7 +2672,6 @@ import { getFirestore, doc, onSnapshot, setDoc } from 'firebase/firestore';
                 delete parsed.portfolio;
                 return parsed;
             });
-            const [lastUpdated, setLastUpdated] = useState(Date.now());
             const [isSyncing, setIsSyncing] = useState(false);
             const [showSyncModal, setShowSyncModal] = useState(false);
             // 금액 숨기기: 화면을 다른 사람에게 보여줄 때 금액을 흐리게 처리 (기기별로 localStorage에 저장)
@@ -2660,19 +2686,17 @@ import { getFirestore, doc, onSnapshot, setDoc } from 'firebase/firestore';
             }, []);
             // 마지막으로 클라우드와 일치를 확인한 시각 (저장 성공 또는 클라우드 스냅샷 수신)
             const [lastSavedAt, setLastSavedAt] = useState(null);
-            const [nowTick, setNowTick] = useState(Date.now());
-            useEffect(() => { const id = setInterval(() => setNowTick(Date.now()), 30000); return () => clearInterval(id); }, []);
             const darkMode = true;
             useEffect(() => {
                 document.documentElement.classList.add('dark');
             }, []);
 
-            const updateFinancialData = (newData) => { setFinancialData(newData); setLastUpdated(Date.now()); };
+            const updateFinancialData = useCallback((newData) => setFinancialData(newData), []);
+            const openSyncModal = useCallback(() => setShowSyncModal(true), []);
             useEffect(() => {
                 const { newData, migrated } = migrateStockProfitData(financialData);
                 if (migrated) {
                     setFinancialData(newData);
-                    setLastUpdated(Date.now());
                 }
             }, [financialData]);
             // 입력할 때마다 전체 데이터를 직렬화하지 않도록 잠시 모았다가 저장하고, 페이지를 떠날 때는 즉시 저장합니다.
@@ -2716,7 +2740,6 @@ import { getFirestore, doc, onSnapshot, setDoc } from 'firebase/firestore';
                         // 내가 방금 저장한 내용이 되돌아온 경우 등 내용이 같으면 화면을 다시 그리지 않습니다.
                         if (JSON.stringify(financialDataRef.current) !== cloudJson) {
                             setFinancialData(cloudData);
-                            setLastUpdated(Date.now());
                         }
                     }
                     // 첫 스냅샷(문서 유무 확인)을 받은 뒤에만 저장을 허용 → 동기화 키 변경 시 로컬 데이터가 클라우드를 덮어쓰는 문제 방지
@@ -2727,7 +2750,8 @@ import { getFirestore, doc, onSnapshot, setDoc } from 'firebase/firestore';
             useEffect(() => {
                 if (!isAllowedUser(user) || !db || !cloudHydrated) return;
                 const json = JSON.stringify(financialData);
-                if (json === lastSyncedJsonRef.current) return;
+                // 대기 중이던 저장이 클라우드 수신으로 취소된 경우에도 '저장 중' 표시가 남지 않게 끕니다.
+                if (json === lastSyncedJsonRef.current) { setIsSyncing(false); return; }
                 setIsSyncing(true);
                 const timeoutId = setTimeout(async () => {
                     try { await setDoc(doc(db, `artifacts/${appId}/public/data/financial_sheets/${syncId}`), financialData); lastSyncedJsonRef.current = json; setLastSavedAt(Date.now()); setSyncError(null); }
@@ -2769,7 +2793,8 @@ import { getFirestore, doc, onSnapshot, setDoc } from 'firebase/firestore';
                     
                     setFinancialData(prev => {
                         const merged = buildFinancialDataFromSheets(sheetsData, prev);
-                        return merged;
+                        // 시트 내용이 그대로면 이전 객체를 유지해 대시보드를 다시 그리지 않습니다.
+                        return JSON.stringify(merged) === JSON.stringify(prev) ? prev : merged;
                     });
                     
                     const nextStatus = {
@@ -2899,13 +2924,6 @@ import { getFirestore, doc, onSnapshot, setDoc } from 'firebase/firestore';
                 );
             }
 
-            const syncStatus = (() => {
-                const ago = (t) => { const sec = Math.max(0, Math.round((nowTick - t) / 1000)); return sec < 60 ? '방금' : sec < 3600 ? `${Math.floor(sec / 60)}분 전` : `${Math.floor(sec / 3600)}시간 전`; };
-                if (syncError) return { label: '저장 실패', title: `클라우드 저장에 실패했어요 (${syncError}). 입력한 내용은 이 기기에 남아 있어요.`, chip: 'bg-rose-500/10 border-rose-500/40 text-rose-400', dot: 'bg-rose-400' };
-                if (isSyncing) return { label: '저장 중…', title: '변경 내용을 클라우드에 저장하고 있어요.', chip: 'bg-amber-500/10 border-amber-500/30 text-amber-400', dot: 'bg-amber-400 animate-pulse' };
-                if (!cloudHydrated) return { label: '불러오는 중…', title: '클라우드 데이터를 불러오고 있어요.', chip: 'bg-white/5 border-white/10 text-slate-400', dot: 'bg-slate-400 animate-pulse' };
-                return { label: lastSavedAt ? `저장됨 · ${ago(lastSavedAt)}` : '저장됨', title: `클라우드와 동기화됨${lastSavedAt ? ` (${new Date(lastSavedAt).toLocaleTimeString('ko-KR')})` : ''}`, chip: 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400', dot: 'bg-emerald-400' };
-            })();
 
             return (
                 <ErrorBoundary>
@@ -2960,15 +2978,7 @@ import { getFirestore, doc, onSnapshot, setDoc } from 'firebase/firestore';
                                     <button onClick={togglePrivacy} aria-pressed={privacyMode} title={privacyMode ? '금액 보이기' : '금액 숨기기'} className={`p-1.5 rounded-lg border transition-colors ${privacyMode ? 'text-[#3182f6] border-[#3182f6]/40 bg-[#3182f6]/10' : 'text-slate-400 border-white/5 hover:text-white hover:bg-white/5'}`}>
                                         {privacyMode ? <Icons.EyeOff className="w-4 h-4"/> : <Icons.Eye className="w-4 h-4"/>}
                                     </button>
-                                    {/* Mobile: icon-only sync button */}
-                                    <button onClick={() => setShowSyncModal(true)} className={`sm:hidden p-1.5 rounded-full border flex items-center ${syncStatus.chip}`} title={syncStatus.label}>
-                                        <div className={`w-1.5 h-1.5 rounded-full ${syncStatus.dot}`} />
-                                    </button>
-                                    {/* Desktop: 실제 동기화 상태 (클릭 시 동기화 키 설정) */}
-                                    <button onClick={() => setShowSyncModal(true)} title={syncStatus.title} className={`hidden sm:flex text-[12px] font-semibold rounded-full px-3 py-1 items-center gap-1.5 border transition-colors hover:brightness-125 ${syncStatus.chip}`}>
-                                        <div className={`w-1.5 h-1.5 rounded-full ${syncStatus.dot}`} />
-                                        <span>{syncStatus.label}</span>
-                                    </button>
+                                    <SyncStatusChips syncError={syncError} isSyncing={isSyncing} cloudHydrated={cloudHydrated} lastSavedAt={lastSavedAt} onOpen={openSyncModal} />
                                     <button onClick={handleResetData} className="hidden sm:flex text-slate-500 hover:text-rose-500 transition-colors p-1.5 rounded-lg border border-white/5 hover:border-rose-500/30 hover:bg-rose-500/10" title="전체 데이터 초기화">
                                         <Icons.RefreshCw className="w-3.5 h-3.5"/>
                                     </button>
@@ -3011,7 +3021,7 @@ import { getFirestore, doc, onSnapshot, setDoc } from 'firebase/firestore';
                             {/* Main workspace */}
                             <main className="flex-1 overflow-auto p-4 lg:p-8 custom-scrollbar">
                                 <div className="max-w-[1600px] mx-auto space-y-6 pb-28 md:pb-20">
-                                    {activeTab === 'dashboard' && <Dashboard key={lastUpdated} data={financialData} onUpdate={updateFinancialData} darkMode={darkMode} viewDate={dashboardViewDate} setViewDate={setDashboardViewDate} />}
+                                    {activeTab === 'dashboard' && <Dashboard data={financialData} onUpdate={updateFinancialData} darkMode={darkMode} viewDate={dashboardViewDate} setViewDate={setDashboardViewDate} />}
                                     {activeTab === 'reports' && <ReportsView data={financialData} />}
                                     {activeTab === 'datasource' && (
                                         <DataSourceSettings 
