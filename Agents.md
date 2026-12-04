@@ -32,7 +32,7 @@ src/App.jsx
 ├── 전역 유틸   — formatCurrency, evaluateFormula, getPreviousMonth ...
 ├── 상수        — ASSET_CATEGORIES, BUDGET_CATEGORIES, LOAN_CATEGORIES, CHART_COLORS ...
 ├── Firebase    — 초기화, Google 로그인, 실시간 Firestore 동기화
-├── 컴포넌트     — Dashboard, GenericSpreadsheet, KpiCard ...
+├── 컴포넌트     — Dashboard, ReportsView, DataSourceSettings, KpiCard ...
 └── App         — 최상위 상태(safeData) 관리, 탭 라우팅
 style.css           — 전역 스타일 + 클로드 뉴트럴 테마(라이트/다크) 덮어쓰기
 ```
@@ -58,7 +58,7 @@ style.css           — 전역 스타일 + 클로드 뉴트럴 테마(라이트/
 ```
 
 ### 자산 카테고리 (`ASSET_CATEGORIES`)
-> 각 카테고리는 화면용 한글 `label`과 내보내기·호환용 영문 `en`을 가집니다. CSV 내보내기는 `en`을 씁니다.
+> 각 카테고리는 화면용 한글 `label`과 내보내기·호환용 영문 `en`을 가집니다. 시트 가져오기는 `normalizeCategory()`로 한글 라벨·영문·키를 모두 인식합니다.
 
 | Key | 의미 |
 |---|---|
@@ -93,33 +93,26 @@ style.css           — 전역 스타일 + 클로드 뉴트럴 테마(라이트/
 
 | 컴포넌트 | 역할 |
 |---|---|
-| `Dashboard` | 메인 대시보드. 월 선택, 스코어카드, 자산 흐름 차트. |
+| `Dashboard` | 메인 대시보드. 월 선택, KPI 줄, 자산 흐름 차트 등 카드. |
 | `KpiCard` | 대시보드 상단 KPI 한 줄(순자산·총 보유자산·총 부채·투자수익 YTD) 카드. 고정 영역이라 드래그 대상이 아님. 순자산 카드에는 `MiniSparkline`(최근 13개월) 표시. |
 | `NetWorthDriversCard` | 이번 달 순자산 변화 요인(자산군별 증감 + 부채 상환/증가). |
 | `AssetAllocationCard` | 자산군별 현재 비중 vs 목표 비중(`meta.assetAllocationTargets`, 카테고리 키별 %). 5%p 이상 이탈 시 강조. |
+| 데이터 입력 | 월별 데이터는 Google Sheets(`Asset_Raw` 등)에서 가져옵니다. 앱 안 편집기(엑셀형 시트·CSV 업로드)는 2026-12-04에 삭제. 숨김 항목(`meta.hiddenRows`)은 기존 저장값이 계속 적용됨. |
 | `KRW` | 요약 화면용 금액 표시 컴포넌트. 억·만 표기, 마우스 오버 시 정확한 금액. |
 | 금액 숨기기 | 헤더 눈 아이콘. `privacyMode`(localStorage) → 루트에 `privacy-on` 클래스, `.privacy-amount`·차트 Y축·툴팁을 블러. 새 금액 표시에는 `KRW`를 쓰거나 `privacy-amount` 클래스를 붙일 것. |
-| `CompactScoreCard` | (현재 대시보드에서 미사용) YoY ↔ MoM 토글형 점수 카드. |
-| `GenericSpreadsheet` | 자산·예산·대출·주식손익 데이터를 엑셀형 테이블로 편집. |
-| `AIAnalysisCard` | 부채비율·저축률 기반 재무 건전성 점수 & 어드바이스. |
-| `FinancialGoalCombinedCard` | 대출 상환율·투자 달성률 목표 트래커. |
-| `NetWorthGoalCard` | FIRE 목표 진행률 바. |
 | `CollapsibleCard` | 섹션 카드(제목·아이콘 헤더). 접기 기능은 제거됨(이름만 호환용으로 유지). `headerExtra` prop으로 우측 커스텀 요소 지원. |
 | `SalarySheet` | 연도별 연봉 입력·시각화 (Yungki / Sua). |
 
 ---
 
-## Dashboard 비교 모드 (YoY / MoM)
+## 전월 / 전년 비교
 
-```
-compareMode: 'yoy' | 'mom'   ← Dashboard useState
-toggleCompare()              ← 모든 스코어카드가 공유하는 토글 함수
-```
+KPI 카드는 전월(MoM)과 전년 동월(YoY) 변화를 함께 표시합니다. (YoY ↔ MoM 토글은 2026-12-04에 미사용 코드로 삭제)
 
-| 모드 | 기준 데이터 |
+| 비교 | 기준 데이터 |
 |---|---|
-| **YoY** | `prevYearDate = YYYY-1년의 동일 월` (예: 2025-08 → 2024-08) |
-| **MoM** | `prevMonthDate = 직전 달` (예: 2025-08 → 2025-07) |
+| **전년** | `prevYearDate = YYYY-1년의 동일 월` (예: 2025-08 → 2024-08) |
+| **전월** | `prevMonthDate = 직전 달` (예: 2025-08 → 2025-07) |
 
 > ⚠️ `getPreviousMonth()` 함수는 **전월**을 반환합니다. YoY 비교에는 절대 사용하지 마세요.
 
@@ -143,12 +136,9 @@ chartZoom: '1Y' | '3Y' | '5Y' | 'ALL'   ← Dashboard useState
 | `formatCurrency(val)` | 원 단위 전체 자릿수(`134,600,000`). 시트·툴팁·계산기 등 정확한 값이 필요한 곳에 사용 |
 | `formatKoreanAmount(val)` | 억·만 표기(`1억 3,460만`). 요약 카드에는 `<KRW value={...} />`로 사용 |
 | `formatAxisKRW(val)` | 차트 축 눈금용 짧은 표기(`1.4억`, `3,500만`). 모든 Y축 `tickFormatter`에 사용 |
-| `findCategoryByLabel(cats, label)` | 시트 가져오기 시 한글 라벨·영문(`en`)·키를 모두 카테고리 키로 매칭 |
-| `formatNumberWithCommas(val)` | 천 단위 쉼표 포맷 |
 | `getPreviousMonth(ym)` | 전월 키 반환 (YoY에 사용 금지) |
 | `normalizeCategory(cat, type)` | 다양한 카테고리 문자열을 표준 키로 정규화 |
 | `isItemHidden(item, type, meta)` | `meta.hiddenRows` 기반 숨김 여부 확인 |
-| `calcYoY(curr, prev)` | `(curr - prev) / prev * 100` |
 
 ---
 

@@ -375,7 +375,7 @@ body {
   html .neon-border-cyan{border-color:#EBEAE6!important}
   html .bg-\[\#3182f6\]{background-color:#C96442!important;color:#fff!important}
   html .bg-black\/40, html .bg-black\/50, html .bg-black\/60{background-color:rgba(20,20,19,0.32)!important}
-  :root{color-scheme:light;--ss-hdr-bg:#F3F2EE;--ss-hdr-text:#7A7873;--ss-hdr-border:#EBEAE6;--ss-hdr-border-strong:#E5C8BA;--ss-cell-bg:#FFFFFF;--ss-cell-bg-alt:#FAFAF8;--ss-cell-border:#EBEAE6;--ss-sticky-bg:#FFFFFF;--ss-sum-bg:#F3F2EE;--ss-sum-border:#E5C8BA}
+  :root{color-scheme:light}
   html body{background:#F8F8F6}
   html .bg-rose-500.text-white, html .bg-rose-600.text-white, html .bg-emerald-500.text-white, html .bg-emerald-600.text-white, html .bg-cyan-500.text-white, html .bg-cyan-600.text-white, html .bg-indigo-500.text-white, html .bg-indigo-600.text-white, html .bg-violet-500.text-white, html .bg-violet-600.text-white, html .bg-amber-500.text-white, html .bg-amber-600.text-white, html .bg-blue-500.text-white, html .bg-blue-600.text-white, html .bg-red-500.text-white, html .bg-red-600.text-white, html .bg-green-500.text-white, html .bg-green-600.text-white, html .bg-sky-500.text-white, html .bg-sky-600.text-white, html .bg-teal-500.text-white, html .bg-teal-600.text-white, html .bg-fuchsia-500.text-white, html .bg-fuchsia-600.text-white, html .bg-purple-500.text-white, html .bg-purple-600.text-white, html .bg-pink-500.text-white, html .bg-pink-600.text-white, html .bg-\[\#3182f6\].text-white{color:#ffffff!important}
   html{background:#F8F8F6}
@@ -450,7 +450,7 @@ body {
   html .recharts-cartesian-grid line{stroke:rgba(255,255,255,0.06)!important}
   html .recharts-default-tooltip{background:#272624!important;border-color:#363531!important;color:#F2F1EC!important}
   html .recharts-tooltip-label{color:#F2F1EC!important}
-  :root{color-scheme:dark;--ss-hdr-bg:#2C2B28;--ss-hdr-text:#9E9B92;--ss-hdr-border:#363531;--ss-hdr-border-strong:rgba(217,119,87,0.4);--ss-cell-bg:#272624;--ss-cell-bg-alt:#2A2926;--ss-cell-border:#363531;--ss-sticky-bg:#272624;--ss-sum-bg:#2C2B28;--ss-sum-border:rgba(217,119,87,0.4)}
+  :root{color-scheme:dark}
   html body{background:#1F1E1D}
   html{background:#1F1E1D}
   html .bg-emerald-500, html .bg-emerald-400{background-color:#5FA77C!important}
