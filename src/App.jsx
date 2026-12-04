@@ -4,7 +4,7 @@ import {
     LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, Legend,
     ResponsiveContainer, BarChart, Bar, ComposedChart, Area, ReferenceLine
 } from 'recharts';
-import { goalProgress, savingsRate, savingsRateStatus, comparableBudget, parseGoalEok, goalEta } from './lib/dashboardMetrics.js';
+import { goalProgress, savingsRate, savingsRateStatus, comparableBudget, parseGoalEok, goalEta, rebalanceAmounts } from './lib/dashboardMetrics.js';
 import { initializeApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, onAuthStateChanged, signOut } from 'firebase/auth';
 import { getFirestore, doc, onSnapshot, setDoc } from 'firebase/firestore';
@@ -1788,8 +1788,24 @@ import { getFirestore, doc, onSnapshot, setDoc } from 'firebase/firestore';
                     </div>
                     <p className="text-[11px] text-slate-500 mt-auto">
                         {!hasTargets ? '목표 칸을 눌러 자산군별 목표 비중을 정하면, 5%p 이상 벗어날 때 표시해 드려요.'
-                            : targetSum !== 100 ? <span className="text-amber-400">목표 합계가 {targetSum}%예요. 100%로 맞춰 주세요.</span>
-                            : '목표에서 5%p 이상 벗어난 자산군은 노란색으로 표시돼요.'}
+                            : targetSum !== 100 ? <span className="text-amber-400">목표 합계가 {targetSum}%예요. 100%로 맞추면 옮길 금액을 알려 드려요.</span>
+                            : (() => {
+                                const moves = (rebalanceAmounts(items, targets) || []).filter(r => Math.abs(r.diffPct) >= 5);
+                                if (moves.length === 0) return '모든 자산군이 목표 ±5%p 안에 있어요.';
+                                const labelOf = (k) => items.find(it => it.key === k)?.label || k;
+                                return (
+                                    <span className="text-[12px] leading-relaxed">
+                                        <span className="text-slate-400">목표에 맞추려면 </span>
+                                        {moves.map((r, i) => (
+                                            <span key={r.key} className="whitespace-nowrap">
+                                                {i > 0 && <span className="text-slate-500"> · </span>}
+                                                <span className="text-slate-300">{labelOf(r.key)} </span>
+                                                <KRW value={r.delta} signed className={`font-bold ${r.delta > 0 ? 'text-rose-400' : 'text-[#4e8ff8]'}`} />
+                                            </span>
+                                        ))}
+                                    </span>
+                                );
+                            })()}
                     </p>
                 </div>
             );
