@@ -1819,6 +1819,7 @@ import { getFirestore, doc, onSnapshot, setDoc } from 'firebase/firestore';
         };
 
         // 데이터·보는 달이 바뀔 때만 다시 그리도록 memo로 감쌉니다 (저장 칩 시계 등 App의 다른 상태 변화는 무시).
+        // privacyMode prop은 직접 쓰지 않지만, 금액 숨기기 전환 시 KRW 툴팁(PRIVACY_STATE)을 갱신하려면 다시 그려야 해서 넘깁니다.
         const Dashboard = React.memo(({ data = {}, onUpdate, viewDate: viewDateProp, setViewDate: setViewDateProp }) => {
             const safeData = data || {};
             // --- Card Drag & Drop Layout Order ---
@@ -3021,7 +3022,7 @@ import { getFirestore, doc, onSnapshot, setDoc } from 'firebase/firestore';
                             {/* Main workspace */}
                             <main className="flex-1 overflow-auto p-4 lg:p-8 custom-scrollbar">
                                 <div className="max-w-[1600px] mx-auto space-y-6 pb-28 md:pb-20">
-                                    {activeTab === 'dashboard' && <Dashboard data={financialData} onUpdate={updateFinancialData} darkMode={darkMode} viewDate={dashboardViewDate} setViewDate={setDashboardViewDate} />}
+                                    {activeTab === 'dashboard' && <Dashboard data={financialData} onUpdate={updateFinancialData} darkMode={darkMode} privacyMode={privacyMode} viewDate={dashboardViewDate} setViewDate={setDashboardViewDate} />}
                                     {activeTab === 'reports' && <ReportsView data={financialData} />}
                                     {activeTab === 'datasource' && (
                                         <DataSourceSettings 
