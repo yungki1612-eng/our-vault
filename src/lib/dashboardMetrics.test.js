@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { DEFAULT_NET_WORTH_GOAL, goalProgress, savingsRate, savingsRateStatus } from './dashboardMetrics.js';
+import { DEFAULT_NET_WORTH_GOAL, goalProgress, savingsRate, savingsRateStatus, comparableBudget } from './dashboardMetrics.js';
 
 const near = (a, b) => Math.abs(a - b) < 1e-9;
 
@@ -48,4 +48,11 @@ test('savingsRateStatus: 30 이상 good, 15 이상 warn, 미만 bad', () => {
     assert.equal(savingsRateStatus(15), 'warn');
     assert.equal(savingsRateStatus(14.9), 'bad');
     assert.equal(savingsRateStatus(null), null);
+});
+
+test('comparableBudget: 전월 예산이 전부 0이면 비교하지 않음(null)', () => {
+    assert.equal(comparableBudget({ income: 0, expense: 0, saving: 0, invest: 0 }), null);
+    assert.equal(comparableBudget(null), null);
+    const p = { income: 100, expense: 0, saving: 0, invest: 0 };
+    assert.equal(comparableBudget(p), p);
 });

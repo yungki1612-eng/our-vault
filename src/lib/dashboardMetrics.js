@@ -28,3 +28,9 @@ export const savingsRateStatus = (rate) => {
     if (rate >= 15) return 'warn';
     return 'bad';
 };
+
+// 전월 비교용 예산 합계. 그 달 예산이 없으면(전부 0) 비교하지 않도록 null.
+export const comparableBudget = (sum) => {
+    if (!sum) return null;
+    return (sum.income || sum.expense || sum.saving || sum.invest) ? sum : null;
+};

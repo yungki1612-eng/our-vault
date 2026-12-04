@@ -4,7 +4,7 @@ import {
     LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, Legend,
     ResponsiveContainer, BarChart, Bar, ComposedChart, Area, ReferenceLine
 } from 'recharts';
-import { goalProgress, savingsRate, savingsRateStatus } from './lib/dashboardMetrics.js';
+import { goalProgress, savingsRate, savingsRateStatus, comparableBudget } from './lib/dashboardMetrics.js';
 import { initializeApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, onAuthStateChanged, signOut } from 'firebase/auth';
 import { getFirestore, doc, onSnapshot, setDoc } from 'firebase/firestore';
@@ -2095,7 +2095,7 @@ import { getFirestore, doc, onSnapshot, setDoc } from 'firebase/firestore';
                                         <span className="font-semibold text-slate-200">목표 달성 🎉 <span className="text-slate-400 font-normal">(목표 <KRW value={goal.goal} />)</span></span>
                                     ) : (
                                         <>
-                                            <span className="text-slate-400 shrink-0">목표까지 <b className="text-slate-200 font-grotesk tabular-nums">{goal.pct.toFixed(0)}%</b></span>
+                                            <span className="text-slate-400 shrink-0">목표까지 <b className="text-slate-200 font-grotesk tabular-nums privacy-amount">{goal.pct.toFixed(0)}%</b></span>
                                             <div className="flex-1 h-1.5 rounded-full bg-white/5 overflow-hidden min-w-[60px]"><div className="h-full rounded-full" style={{ width: `${Math.min(100, goal.pct)}%`, backgroundColor: CHART_COLORS.clay }} /></div>
                                             <span className="text-slate-400 shrink-0"><KRW value={goal.remaining} /> 남음</span>
                                         </>
@@ -2106,7 +2106,7 @@ import { getFirestore, doc, onSnapshot, setDoc } from 'firebase/firestore';
                     }
                     case 'month_cashflow': {
                         const cur = sumBudgetMonth(currentData, safeData.meta);
-                        const prev = prevMonthData ? sumBudgetMonth(prevMonthData, safeData.meta) : null;
+                        const prev = prevMonthData ? comparableBudget(sumBudgetMonth(prevMonthData, safeData.meta)) : null;
                         const empty = !cur.income && !cur.expense && !cur.saving && !cur.invest;
                         const rate = savingsRate(cur);
                         const status = savingsRateStatus(rate);
@@ -2452,8 +2452,8 @@ import { getFirestore, doc, onSnapshot, setDoc } from 'firebase/firestore';
                     </DashSection>
 
                     <DashSection title="대출" subtitle="얼마나 남았나">
-                        {Cell({ id: 'loan_status', className: 'lg:max-h-[360px]' })}
-                        {Cell({ id: 'loan_trend', className: 'lg:col-span-2 lg:max-h-[360px]' })}
+                        {Cell({ id: 'loan_status', className: 'lg:min-h-[300px] lg:max-h-[360px]' })}
+                        {Cell({ id: 'loan_trend', className: 'lg:col-span-2 lg:min-h-[300px] lg:max-h-[360px]' })}
                     </DashSection>
 
                     <DashSection title="현금흐름" subtitle="벌고, 쓰고, 모은 것">
