@@ -15,7 +15,6 @@
   --shadow-sm: 0 2px 4px oklch(0 0 0 / 0.05);
   --shadow-md: 0 10px 15px -3px oklch(0 0 0 / 0.1), 0 4px 6px -2px oklch(0 0 0 / 0.05);
   --shadow-lg: 0 20px 25px -5px oklch(0 0 0 / 0.1), 0 10px 10px -5px oklch(0 0 0 / 0.04);
-  --shadow-glow: 0 0 20px oklch(0.55 0.25 260 / 0.3);
 
   /* Spacing */
   --space-xs: 0.5rem;
@@ -45,228 +44,6 @@ body {
   min-height: 100vh;
 }
 
-.app-container {
-  display: grid;
-  grid-template-columns: 280px 1fr;
-  min-height: 100vh;
-}
-
-/* Sidebar Styles */
-.sidebar {
-  background-color: var(--surface);
-  border-right: 1px solid var(--border);
-  padding: var(--space-lg);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-lg);
-  position: sticky;
-  top: 0;
-  height: 100vh;
-}
-
-.logo {
-  display: flex;
-  align-items: center;
-  gap: var(--space-sm);
-  font-size: 1.25rem;
-  font-weight: 700;
-  color: var(--primary);
-}
-
-.nav-menu {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-xs);
-  flex-grow: 1;
-}
-
-.nav-item {
-  text-decoration: none;
-  color: var(--text-muted);
-  padding: var(--space-sm);
-  border-radius: var(--radius-sm);
-  font-weight: 500;
-  transition: all 0.2s ease;
-}
-
-.nav-item:hover, .nav-item.active {
-  background-color: var(--background);
-  color: var(--primary);
-}
-
-.nav-item.active {
-  background-color: oklch(from var(--primary) l c h / 0.1);
-}
-
-.user-profile {
-  display: flex;
-  align-items: center;
-  gap: var(--space-sm);
-  padding: var(--space-sm);
-  background: var(--background);
-  border-radius: var(--radius-md);
-}
-
-.avatar {
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background: linear-gradient(135deg, var(--primary), var(--secondary));
-}
-
-.user-info {
-  display: flex;
-  flex-direction: column;
-}
-
-.user-name {
-  font-weight: 600;
-  font-size: 0.9rem;
-}
-
-.user-role {
-  font-size: 0.75rem;
-  color: var(--text-muted);
-}
-
-/* Main Content Styles */
-.main-content {
-  padding: var(--space-lg);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-lg);
-  overflow-y: auto;
-}
-
-.top-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.top-header h1 {
-  font-size: 1.75rem;
-  font-weight: 700;
-}
-
-.header-actions {
-  display: flex;
-  gap: var(--space-sm);
-}
-
-/* Asset Cards */
-.asset-overview {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-  gap: var(--space-md);
-}
-
-/* Dashboard Grid */
-.dashboard-grid {
-  display: grid;
-  grid-template-columns: 1fr 1.5fr;
-  gap: var(--space-lg);
-}
-
-.card {
-  background: var(--surface);
-  border-radius: var(--radius-lg);
-  padding: var(--space-lg);
-  box-shadow: var(--shadow-md);
-  border: 1px solid var(--border);
-  transition: transform 0.3s ease, box-shadow 0.3s ease;
-}
-
-.card:hover {
-  transform: translateY(-4px);
-  box-shadow: var(--shadow-lg);
-}
-
-.card-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: var(--space-md);
-}
-
-.card-header h2 {
-  font-size: 1.1rem;
-  font-weight: 600;
-}
-
-/* Buttons */
-.btn {
-  padding: 0.6rem 1.2rem;
-  border-radius: var(--radius-sm);
-  border: none;
-  font-family: var(--font-main);
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.btn-primary {
-  background-color: var(--primary);
-  color: white;
-  box-shadow: var(--shadow-glow);
-}
-
-.btn-primary:hover {
-  filter: brightness(1.1);
-  transform: scale(1.02);
-}
-
-.btn-secondary {
-  background-color: var(--surface);
-  color: var(--text-main);
-  border: 1px solid var(--border);
-}
-
-.btn-secondary:hover {
-  background-color: var(--background);
-}
-
-/* Charts Placeholder */
-.chart-container {
-  height: 300px;
-  position: relative;
-}
-
-.placeholder-chart {
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(135deg, oklch(0.9 0.05 200 / 0.1), oklch(0.9 0.05 200 / 0.3));
-  border-radius: var(--radius-md);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-/* Responsive */
-@media (max-width: 1024px) {
-  .app-container {
-    grid-template-columns: 1fr;
-  }
-  .sidebar {
-    display: none; /* Mobile navigation would go here */
-  }
-  .dashboard-grid {
-    grid-template-columns: 1fr;
-  }
-}
-
-/* Container Queries for Cards */
-.card {
-  container-type: inline-size;
-}
-
-@container (max-width: 400px) {
-  .card-header {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-}
-
 /* ===== 테마: 클로드 뉴트럴 (시스템 라이트/다크 설정을 따름) =====
  * 기존 다크 전용 Tailwind 클래스를 테마 색으로 덮어씁니다. 새 컴포넌트도 기존 클래스(text-white, text-slate-*, bg-white/N, border-white/N)를
  * 그대로 쓰면 자동으로 라이트/다크에 맞춰집니다. 색 토큰은 Agents.md의 '테마' 절 참고. */
@@ -277,7 +54,6 @@ body {
   html .quantum-card{background:#FFFFFF!important;border:1px solid #EBEAE6!important;box-shadow:none!important;backdrop-filter:none!important}
   html .quantum-card:hover{background:#FFFFFF!important;border-color:#D9D7D0!important}
   html .text-white{color:#1F1E1D!important}
-  html .text-slate-100{color:#1F1E1D!important}
   html .text-slate-200{color:#1F1E1D!important}
   html .text-slate-300{color:#3D3C39!important}
   html .text-slate-400{color:#7A7873!important}
@@ -287,9 +63,7 @@ body {
   html .bg-white\/3{background-color:rgba(20,20,19,0.027)!important}
   html .bg-white\/5{background-color:rgba(20,20,19,0.045)!important}
   html .bg-white\/6{background-color:rgba(20,20,19,0.054)!important}
-  html .bg-white\/8{background-color:rgba(20,20,19,0.072)!important}
   html .bg-white\/10{background-color:rgba(20,20,19,0.090)!important}
-  html .bg-white\/15{background-color:rgba(20,20,19,0.090)!important}
   html .bg-white\/20{background-color:rgba(20,20,19,0.090)!important}
   html .border-white\/5{border-color:#EBEAE6!important}
   html .border-white\/8{border-color:#EBEAE6!important}
@@ -298,30 +72,21 @@ body {
   html .border-white\/20{border-color:#EBEAE6!important}
   html .border-white\/30{border-color:#EBEAE6!important}
   html .border-white\/30, .border-white\/20{border-color:#D9D7D0!important}
-  html .bg-black\/20{background-color:rgba(248,248,246,0.92)!important}
   html .bg-black\/25{background-color:rgba(248,248,246,0.92)!important}
   html .bg-black\/30{background-color:rgba(248,248,246,0.92)!important}
   html .bg-black\/35{background-color:rgba(248,248,246,0.92)!important}
-  html .bg-black\/40{background-color:rgba(248,248,246,0.92)!important}
   html .bg-black\/50{background-color:rgba(248,248,246,0.92)!important}
   html .bg-black\/60{background-color:rgba(248,248,246,0.92)!important}
   html .bg-slate-900{background-color:#FFFFFF!important}
-  html .bg-slate-900\/60{background-color:#FFFFFF!important}
-  html .bg-slate-900\/95{background-color:#FFFFFF!important}
   html .bg-slate-800\/50{background-color:#FFFFFF!important}
   html .bg-slate-800\/80{background-color:#FFFFFF!important}
-  html .bg-slate-950\/80{background-color:#FFFFFF!important}
   html .bg-\[\#0f1026\]{background-color:#FFFFFF!important}
-  html .bg-\[\#0f1026\]\/95{background-color:#FFFFFF!important}
-  html .bg-\[\#0f1026\]\/40{background-color:#FFFFFF!important}
   html .bg-\[\#0b0d17\]\/95{background-color:#FFFFFF!important}
-  html .backdrop-blur-xl, .backdrop-blur-md{backdrop-filter:none!important}
+  html .backdrop-blur-xl{backdrop-filter:none!important}
   html .text-\[\#3182f6\]{color:#B05535!important}
   html .bg-\[\#3182f6\]\/10{background-color:#F6EFEB!important}
-  html .bg-\[\#3182f6\]\/5{background-color:#F6EFEB!important}
   html .border-\[\#3182f6\]\/30{border-color:#E5C8BA!important}
   html .border-\[\#3182f6\]\/40{border-color:#E5C8BA!important}
-  html .border-\[\#3182f6\]\/20{border-color:#E5C8BA!important}
   html .border-\[\#3182f6\]\/50{border-color:#E5C8BA!important}
   html .text-\[\#4e8ff8\]{color:#2F6BD8!important}
   html .text-rose-400{color:#C8382F!important}
@@ -336,50 +101,33 @@ body {
   html .text-sky-400{color:#0284c7!important}
   html .text-teal-400{color:#0d9488!important}
   html .text-fuchsia-400{color:#c026d3!important}
-  html .text-purple-400{color:#9333ea!important}
-  html .text-green-400{color:#16a34a!important}
-  html .text-yellow-400{color:#a16207!important}
-  html .text-orange-400{color:#c2410c!important}
   html .text-blue-400{color:#2563eb!important}
-  html .neon-border-cyan{border-color:#E5C8BA!important}
   html .recharts-cartesian-grid line{stroke:rgba(0,0,0,0.06)!important}
   html .recharts-cartesian-axis-tick-value{fill:#7A7873!important}
   html .recharts-legend-item-text{color:#3D3C39!important}
   html .vault-logo{background:#C96442!important;color:#fff!important}
   html .vault-logo *{background:transparent!important;color:#fff!important}
-  html .bg-cyan-500\/5, .bg-cyan-400\/5, .bg-cyan-500\/10, .bg-cyan-400\/10, .bg-cyan-500\/20, .bg-cyan-400\/20, .bg-cyan-500\/30, .bg-cyan-400\/30, .bg-emerald-500\/5, .bg-emerald-400\/5, .bg-emerald-500\/10, .bg-emerald-400\/10, .bg-emerald-500\/20, .bg-emerald-400\/20, .bg-emerald-500\/30, .bg-emerald-400\/30, .bg-amber-500\/5, .bg-amber-400\/5, .bg-amber-500\/10, .bg-amber-400\/10, .bg-amber-500\/20, .bg-amber-400\/20, .bg-amber-500\/30, .bg-amber-400\/30, .bg-rose-500\/5, .bg-rose-400\/5, .bg-rose-500\/10, .bg-rose-400\/10, .bg-rose-500\/20, .bg-rose-400\/20, .bg-rose-500\/30, .bg-rose-400\/30, .bg-indigo-500\/5, .bg-indigo-400\/5, .bg-indigo-500\/10, .bg-indigo-400\/10, .bg-indigo-500\/20, .bg-indigo-400\/20, .bg-indigo-500\/30, .bg-indigo-400\/30, .bg-violet-500\/5, .bg-violet-400\/5, .bg-violet-500\/10, .bg-violet-400\/10, .bg-violet-500\/20, .bg-violet-400\/20, .bg-violet-500\/30, .bg-violet-400\/30, .bg-pink-500\/5, .bg-pink-400\/5, .bg-pink-500\/10, .bg-pink-400\/10, .bg-pink-500\/20, .bg-pink-400\/20, .bg-pink-500\/30, .bg-pink-400\/30, .bg-purple-500\/5, .bg-purple-400\/5, .bg-purple-500\/10, .bg-purple-400\/10, .bg-purple-500\/20, .bg-purple-400\/20, .bg-purple-500\/30, .bg-purple-400\/30, .bg-sky-500\/5, .bg-sky-400\/5, .bg-sky-500\/10, .bg-sky-400\/10, .bg-sky-500\/20, .bg-sky-400\/20, .bg-sky-500\/30, .bg-sky-400\/30, .bg-teal-500\/5, .bg-teal-400\/5, .bg-teal-500\/10, .bg-teal-400\/10, .bg-teal-500\/20, .bg-teal-400\/20, .bg-teal-500\/30, .bg-teal-400\/30, .bg-fuchsia-500\/5, .bg-fuchsia-400\/5, .bg-fuchsia-500\/10, .bg-fuchsia-400\/10, .bg-fuchsia-500\/20, .bg-fuchsia-400\/20, .bg-fuchsia-500\/30, .bg-fuchsia-400\/30, .bg-blue-500\/5, .bg-blue-400\/5, .bg-blue-500\/10, .bg-blue-400\/10, .bg-blue-500\/20, .bg-blue-400\/20, .bg-blue-500\/30, .bg-blue-400\/30, .bg-green-500\/5, .bg-green-400\/5, .bg-green-500\/10, .bg-green-400\/10, .bg-green-500\/20, .bg-green-400\/20, .bg-green-500\/30, .bg-green-400\/30, .bg-yellow-500\/5, .bg-yellow-400\/5, .bg-yellow-500\/10, .bg-yellow-400\/10, .bg-yellow-500\/20, .bg-yellow-400\/20, .bg-yellow-500\/30, .bg-yellow-400\/30, .bg-orange-500\/5, .bg-orange-400\/5, .bg-orange-500\/10, .bg-orange-400\/10, .bg-orange-500\/20, .bg-orange-400\/20, .bg-orange-500\/30, .bg-orange-400\/30, .bg-red-500\/5, .bg-red-400\/5, .bg-red-500\/10, .bg-red-400\/10, .bg-red-500\/20, .bg-red-400\/20, .bg-red-500\/30, .bg-red-400\/30{background-color:rgba(0,0,0,0.04)!important}
-  html .border-cyan-500\/20, .border-cyan-400\/20, .border-cyan-500\/30, .border-cyan-400\/30, .border-cyan-500\/40, .border-cyan-400\/40, .border-cyan-500\/50, .border-cyan-400\/50, .border-cyan-400, .border-cyan-500, .border-emerald-500\/20, .border-emerald-400\/20, .border-emerald-500\/30, .border-emerald-400\/30, .border-emerald-500\/40, .border-emerald-400\/40, .border-emerald-500\/50, .border-emerald-400\/50, .border-emerald-400, .border-emerald-500, .border-amber-500\/20, .border-amber-400\/20, .border-amber-500\/30, .border-amber-400\/30, .border-amber-500\/40, .border-amber-400\/40, .border-amber-500\/50, .border-amber-400\/50, .border-amber-400, .border-amber-500, .border-rose-500\/20, .border-rose-400\/20, .border-rose-500\/30, .border-rose-400\/30, .border-rose-500\/40, .border-rose-400\/40, .border-rose-500\/50, .border-rose-400\/50, .border-rose-400, .border-rose-500, .border-indigo-500\/20, .border-indigo-400\/20, .border-indigo-500\/30, .border-indigo-400\/30, .border-indigo-500\/40, .border-indigo-400\/40, .border-indigo-500\/50, .border-indigo-400\/50, .border-indigo-400, .border-indigo-500, .border-violet-500\/20, .border-violet-400\/20, .border-violet-500\/30, .border-violet-400\/30, .border-violet-500\/40, .border-violet-400\/40, .border-violet-500\/50, .border-violet-400\/50, .border-violet-400, .border-violet-500, .border-pink-500\/20, .border-pink-400\/20, .border-pink-500\/30, .border-pink-400\/30, .border-pink-500\/40, .border-pink-400\/40, .border-pink-500\/50, .border-pink-400\/50, .border-pink-400, .border-pink-500, .border-purple-500\/20, .border-purple-400\/20, .border-purple-500\/30, .border-purple-400\/30, .border-purple-500\/40, .border-purple-400\/40, .border-purple-500\/50, .border-purple-400\/50, .border-purple-400, .border-purple-500, .border-sky-500\/20, .border-sky-400\/20, .border-sky-500\/30, .border-sky-400\/30, .border-sky-500\/40, .border-sky-400\/40, .border-sky-500\/50, .border-sky-400\/50, .border-sky-400, .border-sky-500, .border-teal-500\/20, .border-teal-400\/20, .border-teal-500\/30, .border-teal-400\/30, .border-teal-500\/40, .border-teal-400\/40, .border-teal-500\/50, .border-teal-400\/50, .border-teal-400, .border-teal-500, .border-fuchsia-500\/20, .border-fuchsia-400\/20, .border-fuchsia-500\/30, .border-fuchsia-400\/30, .border-fuchsia-500\/40, .border-fuchsia-400\/40, .border-fuchsia-500\/50, .border-fuchsia-400\/50, .border-fuchsia-400, .border-fuchsia-500, .border-blue-500\/20, .border-blue-400\/20, .border-blue-500\/30, .border-blue-400\/30, .border-blue-500\/40, .border-blue-400\/40, .border-blue-500\/50, .border-blue-400\/50, .border-blue-400, .border-blue-500, .border-green-500\/20, .border-green-400\/20, .border-green-500\/30, .border-green-400\/30, .border-green-500\/40, .border-green-400\/40, .border-green-500\/50, .border-green-400\/50, .border-green-400, .border-green-500, .border-yellow-500\/20, .border-yellow-400\/20, .border-yellow-500\/30, .border-yellow-400\/30, .border-yellow-500\/40, .border-yellow-400\/40, .border-yellow-500\/50, .border-yellow-400\/50, .border-yellow-400, .border-yellow-500, .border-orange-500\/20, .border-orange-400\/20, .border-orange-500\/30, .border-orange-400\/30, .border-orange-500\/40, .border-orange-400\/40, .border-orange-500\/50, .border-orange-400\/50, .border-orange-400, .border-orange-500, .border-red-500\/20, .border-red-400\/20, .border-red-500\/30, .border-red-400\/30, .border-red-500\/40, .border-red-400\/40, .border-red-500\/50, .border-red-400\/50, .border-red-400, .border-red-500{border-color:#EBEAE6!important}
+  .bg-cyan-500\/10, .bg-cyan-500\/20, .bg-emerald-500\/10, .bg-amber-500\/10, .bg-rose-500\/5, .bg-rose-500\/10, .bg-rose-500\/20, .bg-indigo-500\/10, .bg-indigo-500\/30, .bg-violet-500\/10, .bg-pink-500\/10, .bg-sky-500\/10, .bg-teal-500\/10, .bg-blue-500\/10{background-color:rgba(0,0,0,0.04)!important}
+  html .border-cyan-500\/20, .border-cyan-500\/30, .border-cyan-500\/50, .border-emerald-500\/30, .border-amber-500\/30, .border-amber-500\/40, .border-rose-500\/20, .border-rose-500\/30, .border-rose-500\/40, .border-indigo-500\/20{border-color:#EBEAE6!important}
   html [class*="bg-gradient-to"]{background:#FFFFFF!important;border-color:#EBEAE6!important;box-shadow:none!important}
-  html [class*="bg-gradient-to"].bg-clip-text, .bg-clip-text{background:none!important;-webkit-text-fill-color:#1F1E1D!important;color:#1F1E1D!important}
-  html .shadow-xl, .shadow-lg, .shadow-md, .shadow-2xl{box-shadow:none!important}
-  html .text-cyan-300{color:#B05535!important}
+  .shadow-lg, .shadow-md, .shadow-2xl{box-shadow:none!important}
   html .text-cyan-400{color:#B05535!important}
-  html .text-indigo-300{color:#3D3C39!important}
   html .text-indigo-400{color:#3D3C39!important}
-  html .text-violet-300{color:#3D3C39!important}
   html .text-violet-400{color:#3D3C39!important}
-  html .text-pink-300{color:#3D3C39!important}
   html .text-pink-400{color:#3D3C39!important}
-  html .text-purple-300{color:#3D3C39!important}
-  html .text-purple-400{color:#3D3C39!important}
-  html .text-sky-300{color:#3D3C39!important}
   html .text-sky-400{color:#3D3C39!important}
-  html .text-teal-300{color:#3D3C39!important}
   html .text-teal-400{color:#3D3C39!important}
-  html .text-fuchsia-300{color:#3D3C39!important}
   html .text-fuchsia-400{color:#3D3C39!important}
-  html .text-blue-300{color:#3D3C39!important}
   html .text-blue-400{color:#3D3C39!important}
-  html .text-emerald-400, .text-emerald-300{color:#2E7D4F!important}
+  html .text-emerald-400{color:#2E7D4F!important}
   html .text-amber-400{color:#A15C07!important}
   html .text-rose-400, .text-rose-500{color:#C8382F!important}
-  html .bg-\[\#3182f6\]\/5, .bg-\[\#3182f6\]\/10{background-color:#F6EFEB!important}
-  html .neon-border-cyan{border-color:#EBEAE6!important}
+  .bg-\[\#3182f6\]\/10{background-color:#F6EFEB!important}
   html .bg-\[\#3182f6\]{background-color:#C96442!important;color:#fff!important}
-  html .bg-black\/40, html .bg-black\/50, html .bg-black\/60{background-color:rgba(20,20,19,0.32)!important}
+  html .bg-black\/50, html .bg-black\/60{background-color:rgba(20,20,19,0.32)!important}
   :root{color-scheme:light}
   html body{background:#F8F8F6}
-  html .bg-rose-500.text-white, html .bg-rose-600.text-white, html .bg-emerald-500.text-white, html .bg-emerald-600.text-white, html .bg-cyan-500.text-white, html .bg-cyan-600.text-white, html .bg-indigo-500.text-white, html .bg-indigo-600.text-white, html .bg-violet-500.text-white, html .bg-violet-600.text-white, html .bg-amber-500.text-white, html .bg-amber-600.text-white, html .bg-blue-500.text-white, html .bg-blue-600.text-white, html .bg-red-500.text-white, html .bg-red-600.text-white, html .bg-green-500.text-white, html .bg-green-600.text-white, html .bg-sky-500.text-white, html .bg-sky-600.text-white, html .bg-teal-500.text-white, html .bg-teal-600.text-white, html .bg-fuchsia-500.text-white, html .bg-fuchsia-600.text-white, html .bg-purple-500.text-white, html .bg-purple-600.text-white, html .bg-pink-500.text-white, html .bg-pink-600.text-white, html .bg-\[\#3182f6\].text-white{color:#ffffff!important}
+  html .bg-rose-500.text-white, html .bg-rose-600.text-white, html .bg-emerald-500.text-white, html .bg-indigo-500.text-white, html .bg-amber-500.text-white, html .bg-blue-500.text-white, html .bg-blue-600.text-white, html .bg-\[\#3182f6\].text-white{color:#ffffff!important}
   html{background:#F8F8F6}
   html .bg-emerald-500, html .bg-emerald-400{background-color:#4E8F68!important}
 }
@@ -394,60 +142,39 @@ body {
   html .text-slate-500{color:#9E9B92!important}
   html .text-slate-600{color:#75736C!important}
   html .bg-slate-900{background-color:#1F1E1D!important}
-  html .bg-slate-900\/60{background-color:#1F1E1D!important}
-  html .bg-slate-900\/95{background-color:#1F1E1D!important}
   html .bg-\[\#0f1026\]{background-color:#1F1E1D!important}
-  html .bg-\[\#0f1026\]\/95{background-color:#1F1E1D!important}
-  html .bg-\[\#0f1026\]\/40{background-color:#1F1E1D!important}
   html .bg-\[\#0b0d17\]\/95{background-color:#1F1E1D!important}
-  html .bg-black\/20{background-color:rgba(31,30,29,0.92)!important}
   html .bg-black\/25{background-color:rgba(31,30,29,0.92)!important}
   html .bg-black\/30{background-color:rgba(31,30,29,0.92)!important}
   html .bg-black\/35{background-color:rgba(31,30,29,0.92)!important}
-  html .bg-black\/40{background-color:rgba(31,30,29,0.92)!important}
   html .text-\[\#3182f6\]{color:#E8957A!important}
   html .bg-\[\#3182f6\]\/10{background-color:rgba(217,119,87,0.14)!important}
-  html .bg-\[\#3182f6\]\/5{background-color:rgba(217,119,87,0.14)!important}
   html .border-\[\#3182f6\]\/30{border-color:rgba(217,119,87,0.4)!important}
   html .border-\[\#3182f6\]\/40{border-color:rgba(217,119,87,0.4)!important}
-  html .border-\[\#3182f6\]\/20{border-color:rgba(217,119,87,0.4)!important}
   html .border-\[\#3182f6\]\/50{border-color:rgba(217,119,87,0.4)!important}
   html .text-\[\#4e8ff8\]{color:#7FA8F5!important}
   html .text-rose-400{color:#F07A6E!important}
   html .bg-rose-400\/80{background-color:#F07A6E!important}
   html .bg-\[\#3182f6\]\/80{background-color:#7FA8F5!important}
-  html .neon-border-cyan{border-color:rgba(217,119,87,0.4)!important}
   html .recharts-cartesian-axis-tick-value{fill:#9E9B92!important}
   html .vault-logo{background:#D97757!important;color:#fff!important}
   html .vault-logo *{background:transparent!important;color:#fff!important}
-  html .bg-cyan-500\/5, .bg-cyan-400\/5, .bg-cyan-500\/10, .bg-cyan-400\/10, .bg-cyan-500\/20, .bg-cyan-400\/20, .bg-cyan-500\/30, .bg-cyan-400\/30, .bg-emerald-500\/5, .bg-emerald-400\/5, .bg-emerald-500\/10, .bg-emerald-400\/10, .bg-emerald-500\/20, .bg-emerald-400\/20, .bg-emerald-500\/30, .bg-emerald-400\/30, .bg-amber-500\/5, .bg-amber-400\/5, .bg-amber-500\/10, .bg-amber-400\/10, .bg-amber-500\/20, .bg-amber-400\/20, .bg-amber-500\/30, .bg-amber-400\/30, .bg-rose-500\/5, .bg-rose-400\/5, .bg-rose-500\/10, .bg-rose-400\/10, .bg-rose-500\/20, .bg-rose-400\/20, .bg-rose-500\/30, .bg-rose-400\/30, .bg-indigo-500\/5, .bg-indigo-400\/5, .bg-indigo-500\/10, .bg-indigo-400\/10, .bg-indigo-500\/20, .bg-indigo-400\/20, .bg-indigo-500\/30, .bg-indigo-400\/30, .bg-violet-500\/5, .bg-violet-400\/5, .bg-violet-500\/10, .bg-violet-400\/10, .bg-violet-500\/20, .bg-violet-400\/20, .bg-violet-500\/30, .bg-violet-400\/30, .bg-pink-500\/5, .bg-pink-400\/5, .bg-pink-500\/10, .bg-pink-400\/10, .bg-pink-500\/20, .bg-pink-400\/20, .bg-pink-500\/30, .bg-pink-400\/30, .bg-purple-500\/5, .bg-purple-400\/5, .bg-purple-500\/10, .bg-purple-400\/10, .bg-purple-500\/20, .bg-purple-400\/20, .bg-purple-500\/30, .bg-purple-400\/30, .bg-sky-500\/5, .bg-sky-400\/5, .bg-sky-500\/10, .bg-sky-400\/10, .bg-sky-500\/20, .bg-sky-400\/20, .bg-sky-500\/30, .bg-sky-400\/30, .bg-teal-500\/5, .bg-teal-400\/5, .bg-teal-500\/10, .bg-teal-400\/10, .bg-teal-500\/20, .bg-teal-400\/20, .bg-teal-500\/30, .bg-teal-400\/30, .bg-fuchsia-500\/5, .bg-fuchsia-400\/5, .bg-fuchsia-500\/10, .bg-fuchsia-400\/10, .bg-fuchsia-500\/20, .bg-fuchsia-400\/20, .bg-fuchsia-500\/30, .bg-fuchsia-400\/30, .bg-blue-500\/5, .bg-blue-400\/5, .bg-blue-500\/10, .bg-blue-400\/10, .bg-blue-500\/20, .bg-blue-400\/20, .bg-blue-500\/30, .bg-blue-400\/30, .bg-green-500\/5, .bg-green-400\/5, .bg-green-500\/10, .bg-green-400\/10, .bg-green-500\/20, .bg-green-400\/20, .bg-green-500\/30, .bg-green-400\/30, .bg-yellow-500\/5, .bg-yellow-400\/5, .bg-yellow-500\/10, .bg-yellow-400\/10, .bg-yellow-500\/20, .bg-yellow-400\/20, .bg-yellow-500\/30, .bg-yellow-400\/30, .bg-orange-500\/5, .bg-orange-400\/5, .bg-orange-500\/10, .bg-orange-400\/10, .bg-orange-500\/20, .bg-orange-400\/20, .bg-orange-500\/30, .bg-orange-400\/30, .bg-red-500\/5, .bg-red-400\/5, .bg-red-500\/10, .bg-red-400\/10, .bg-red-500\/20, .bg-red-400\/20, .bg-red-500\/30, .bg-red-400\/30{background-color:rgba(255,255,255,0.06)!important}
-  html .border-cyan-500\/20, .border-cyan-400\/20, .border-cyan-500\/30, .border-cyan-400\/30, .border-cyan-500\/40, .border-cyan-400\/40, .border-cyan-500\/50, .border-cyan-400\/50, .border-cyan-400, .border-cyan-500, .border-emerald-500\/20, .border-emerald-400\/20, .border-emerald-500\/30, .border-emerald-400\/30, .border-emerald-500\/40, .border-emerald-400\/40, .border-emerald-500\/50, .border-emerald-400\/50, .border-emerald-400, .border-emerald-500, .border-amber-500\/20, .border-amber-400\/20, .border-amber-500\/30, .border-amber-400\/30, .border-amber-500\/40, .border-amber-400\/40, .border-amber-500\/50, .border-amber-400\/50, .border-amber-400, .border-amber-500, .border-rose-500\/20, .border-rose-400\/20, .border-rose-500\/30, .border-rose-400\/30, .border-rose-500\/40, .border-rose-400\/40, .border-rose-500\/50, .border-rose-400\/50, .border-rose-400, .border-rose-500, .border-indigo-500\/20, .border-indigo-400\/20, .border-indigo-500\/30, .border-indigo-400\/30, .border-indigo-500\/40, .border-indigo-400\/40, .border-indigo-500\/50, .border-indigo-400\/50, .border-indigo-400, .border-indigo-500, .border-violet-500\/20, .border-violet-400\/20, .border-violet-500\/30, .border-violet-400\/30, .border-violet-500\/40, .border-violet-400\/40, .border-violet-500\/50, .border-violet-400\/50, .border-violet-400, .border-violet-500, .border-pink-500\/20, .border-pink-400\/20, .border-pink-500\/30, .border-pink-400\/30, .border-pink-500\/40, .border-pink-400\/40, .border-pink-500\/50, .border-pink-400\/50, .border-pink-400, .border-pink-500, .border-purple-500\/20, .border-purple-400\/20, .border-purple-500\/30, .border-purple-400\/30, .border-purple-500\/40, .border-purple-400\/40, .border-purple-500\/50, .border-purple-400\/50, .border-purple-400, .border-purple-500, .border-sky-500\/20, .border-sky-400\/20, .border-sky-500\/30, .border-sky-400\/30, .border-sky-500\/40, .border-sky-400\/40, .border-sky-500\/50, .border-sky-400\/50, .border-sky-400, .border-sky-500, .border-teal-500\/20, .border-teal-400\/20, .border-teal-500\/30, .border-teal-400\/30, .border-teal-500\/40, .border-teal-400\/40, .border-teal-500\/50, .border-teal-400\/50, .border-teal-400, .border-teal-500, .border-fuchsia-500\/20, .border-fuchsia-400\/20, .border-fuchsia-500\/30, .border-fuchsia-400\/30, .border-fuchsia-500\/40, .border-fuchsia-400\/40, .border-fuchsia-500\/50, .border-fuchsia-400\/50, .border-fuchsia-400, .border-fuchsia-500, .border-blue-500\/20, .border-blue-400\/20, .border-blue-500\/30, .border-blue-400\/30, .border-blue-500\/40, .border-blue-400\/40, .border-blue-500\/50, .border-blue-400\/50, .border-blue-400, .border-blue-500, .border-green-500\/20, .border-green-400\/20, .border-green-500\/30, .border-green-400\/30, .border-green-500\/40, .border-green-400\/40, .border-green-500\/50, .border-green-400\/50, .border-green-400, .border-green-500, .border-yellow-500\/20, .border-yellow-400\/20, .border-yellow-500\/30, .border-yellow-400\/30, .border-yellow-500\/40, .border-yellow-400\/40, .border-yellow-500\/50, .border-yellow-400\/50, .border-yellow-400, .border-yellow-500, .border-orange-500\/20, .border-orange-400\/20, .border-orange-500\/30, .border-orange-400\/30, .border-orange-500\/40, .border-orange-400\/40, .border-orange-500\/50, .border-orange-400\/50, .border-orange-400, .border-orange-500, .border-red-500\/20, .border-red-400\/20, .border-red-500\/30, .border-red-400\/30, .border-red-500\/40, .border-red-400\/40, .border-red-500\/50, .border-red-400\/50, .border-red-400, .border-red-500{border-color:#363531!important}
+  .bg-cyan-500\/10, .bg-cyan-500\/20, .bg-emerald-500\/10, .bg-amber-500\/10, .bg-rose-500\/5, .bg-rose-500\/10, .bg-rose-500\/20, .bg-indigo-500\/10, .bg-indigo-500\/30, .bg-violet-500\/10, .bg-pink-500\/10, .bg-sky-500\/10, .bg-teal-500\/10, .bg-blue-500\/10{background-color:rgba(255,255,255,0.06)!important}
+  html .border-cyan-500\/20, .border-cyan-500\/30, .border-cyan-500\/50, .border-emerald-500\/30, .border-amber-500\/30, .border-amber-500\/40, .border-rose-500\/20, .border-rose-500\/30, .border-rose-500\/40, .border-indigo-500\/20{border-color:#363531!important}
   html [class*="bg-gradient-to"]{background:#272624!important;border-color:#363531!important;box-shadow:none!important}
-  html [class*="bg-gradient-to"].bg-clip-text, .bg-clip-text{background:none!important;-webkit-text-fill-color:#F2F1EC!important;color:#F2F1EC!important}
-  html .shadow-xl, .shadow-lg, .shadow-md, .shadow-2xl{box-shadow:none!important}
-  html .text-cyan-300{color:#E8957A!important}
+  .shadow-lg, .shadow-md, .shadow-2xl{box-shadow:none!important}
   html .text-cyan-400{color:#E8957A!important}
-  html .text-indigo-300{color:#D6D4CC!important}
   html .text-indigo-400{color:#D6D4CC!important}
-  html .text-violet-300{color:#D6D4CC!important}
   html .text-violet-400{color:#D6D4CC!important}
-  html .text-pink-300{color:#D6D4CC!important}
   html .text-pink-400{color:#D6D4CC!important}
-  html .text-purple-300{color:#D6D4CC!important}
-  html .text-purple-400{color:#D6D4CC!important}
-  html .text-sky-300{color:#D6D4CC!important}
   html .text-sky-400{color:#D6D4CC!important}
-  html .text-teal-300{color:#D6D4CC!important}
   html .text-teal-400{color:#D6D4CC!important}
-  html .text-fuchsia-300{color:#D6D4CC!important}
   html .text-fuchsia-400{color:#D6D4CC!important}
-  html .text-blue-300{color:#D6D4CC!important}
   html .text-blue-400{color:#D6D4CC!important}
-  html .text-emerald-400, .text-emerald-300{color:#6BBF8A!important}
+  html .text-emerald-400{color:#6BBF8A!important}
   html .text-amber-400{color:#E0A85A!important}
   html .text-rose-400, .text-rose-500{color:#F07A6E!important}
-  html .bg-\[\#3182f6\]\/5, .bg-\[\#3182f6\]\/10{background-color:rgba(217,119,87,0.14)!important}
-  html .neon-border-cyan{border-color:#363531!important}
+  .bg-\[\#3182f6\]\/10{background-color:rgba(217,119,87,0.14)!important}
   html .bg-\[\#3182f6\]{background-color:#D97757!important;color:#fff!important}
   html .recharts-cartesian-grid line{stroke:rgba(255,255,255,0.06)!important}
   html .recharts-default-tooltip{background:#272624!important;border-color:#363531!important;color:#F2F1EC!important}

@@ -94,14 +94,17 @@ style.css           — 전역 스타일 + 클로드 뉴트럴 테마(라이트/
 
 | 컴포넌트 | 역할 |
 |---|---|
-| `Dashboard` | 메인 대시보드. 월 선택, KPI 줄, 자산 흐름 차트 등 카드. |
-| `KpiCard` | 대시보드 상단 KPI 한 줄(순자산·총 보유자산·총 부채·투자수익 YTD) 카드. 고정 영역이라 드래그 대상이 아님. 순자산 카드에는 `MiniSparkline`(최근 13개월) 표시. |
+| `Dashboard` | 메인 대시보드. **고정 배치**(드래그 재배치 없음): ① 순자산 히어로(순자산·전월/전년·자산 흐름 차트·목표선·목표 달성률) + 오른쪽 KPI 3개 → ② 이번 달(변화 요인·이번 달 현금흐름·재무건전성) → `DashSection` 묶음 '자산'(자산 배분·자산군별 성장) · '대출'(대출 현황·대출 추이) · '현금흐름'(월별 현금흐름·연간 적립 비율·평생 소득). 저장된 `meta.dashboardCardOrder`는 무시(삭제하지 않음). |
+| `KpiCard` | 히어로 오른쪽 KPI 카드(총 보유자산·총 부채·투자수익 YTD). 순자산은 히어로 카드가 보여줌. |
+| `DashSection` | 대시보드 주제 묶음(소제목 + 부제 + 3칸 그리드). |
+| 이번 달 현금흐름 | `renderDashboardCard('month_cashflow')`. 그 달 수입·지출·저축·투자(수입·지출은 전월 대비) + 적립률 (저축+투자)÷수입 막대(`STATUS_COLORS`, 30%↑ 양호·15%↑ 주의). 값은 `sumBudgetMonth()` — 월별 현금흐름 차트(`cashFlowData`)와 같은 함수. |
+| `src/lib/dashboardMetrics.js` | `goalProgress(netWorth, goal)`(목표 없으면 10억), `savingsRate`, `savingsRateStatus`. `npm test`(Node 내장 테스트)로 검증. |
 | `NetWorthDriversCard` | 이번 달 순자산 변화 요인(자산군별 증감 + 부채 상환/증가). |
 | `AssetAllocationCard` | 자산군별 현재 비중 vs 목표 비중(`meta.assetAllocationTargets`, 카테고리 키별 %). 5%p 이상 이탈 시 강조. |
 | 데이터 입력 | 월별 데이터는 Google Sheets(`Asset_Raw` 등)에서 가져옵니다. 앱 안 편집기(엑셀형 시트·CSV 업로드)는 2026-12-04에 삭제. 숨김 항목(`meta.hiddenRows`)은 기존 저장값이 계속 적용됨. |
 | `KRW` | 요약 화면용 금액 표시 컴포넌트. 억·만 표기, 마우스 오버 시 정확한 금액. |
 | 금액 숨기기 | 헤더 눈 아이콘. `privacyMode`(localStorage) → 루트에 `privacy-on` 클래스, `.privacy-amount`·차트 Y축·툴팁을 블러. 새 금액 표시에는 `KRW`를 쓰거나 `privacy-amount` 클래스를 붙일 것. |
-| `CollapsibleCard` | 섹션 카드(제목·아이콘 헤더). 접기 기능은 제거됨(이름만 호환용으로 유지). `headerExtra` prop으로 우측 커스텀 요소 지원. |
+| `CollapsibleCard` | 대시보드 카드 틀(제목 15px, 아이콘 없음, 여백 px-5). 접기 기능은 제거됨(이름만 호환용으로 유지). `headerExtra` prop으로 우측 커스텀 요소 지원. |
 | `SalarySheet` | 연도별 연봉 입력·시각화 (Yungki / Sua). |
 
 ---
@@ -125,7 +128,7 @@ KPI 카드는 전월(MoM)과 전년 동월(YoY) 변화를 함께 표시합니다
 chartZoom: '1Y' | '3Y' | '5Y' | 'ALL'   ← Dashboard useState
 ```
 `fullGrowthData`를 `chartZoom`에 따라 슬라이싱해서 렌더링합니다.  
-`CollapsibleCard`의 `headerExtra`에 줌 버튼이 위치합니다.
+순자산 히어로 카드 오른쪽 위에 줌 버튼이 있고, `ALL`은 화면에 `전체`로 표시합니다. 목표선(`ReferenceLine`, `meta.goals.netWorth`, 없으면 10억)은 Y축 범위를 늘리지 않으므로 범위 밖이면 보이지 않습니다.
 
 ---
 
@@ -227,6 +230,7 @@ our-vault/
 
 | 날짜 | 변경 내용 |
 |---|---|
+| 2026-12-05 | **대시보드 디자인 개선**: 순자산 히어로(자산 흐름 차트 + 목표선 + 목표 달성률) + 오른쪽 KPI 3개, 이번 달 줄(변화 요인·**이번 달 현금흐름** 신규·재무건전성), 자산·대출·현금흐름 주제별 묶음으로 고정 배치. 드래그 재배치·'카드 배치 기본값으로'·`packCardRows`·`MiniSparkline` 삭제. 카드 제목 아이콘 제거, 기능성 글자 11px 이상, 차트 툴팁을 테마 색으로 통일(라이트: 흰 배경). `현금흐름 내역` → `월별 현금흐름`. 안 쓰는 CSS(옛 레이아웃·blob·neon·미사용 테마 덮어쓰기) 삭제, CSS gzip 9.4→7.5KB. `npm test` 추가 |
 | 2026-12-04 | **속도 개선**: 미사용 편집기(엑셀형 시트·CSV·대출 계산기)·카드·아이콘 삭제(`App.jsx` 4,815→약 3,050줄). Tailwind CDN → 빌드 시 CSS(v3.4, PostCSS). Firebase compat → modular(gzip 156→102KB). 저장 칩 30초 시계를 `SyncStatusChips`로 분리, `Dashboard`를 `React.memo`로 감싸고 `key={lastUpdated}` 재생성 제거 → 데이터가 바뀌어도 차트 기간 선택 유지. Sheets 자동 동기화가 내용이 같으면 화면을 다시 그리지 않음. 클라우드 수신 시 '저장 중…'에 멈추던 버그 수정. 첫 로딩 JS+CSS gzip 약 351KB(+Tailwind CDN 런타임) → 약 300KB |
 | 2026-08-13 | Dashboard YoY ↔ MoM 비교 토글 추가 |
 | 2026-08-13 | 자산 흐름 차트 기간 줌 (1Y/3Y/5Y/ALL) 추가 |
