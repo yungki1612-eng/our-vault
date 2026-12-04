@@ -39,7 +39,7 @@ export const comparableBudget = (sum) => {
 export const parseGoalEok = (text) => {
     const raw = String(text ?? '').trim();
     if (raw === '') return 'reset';
-    if (!/^\d+(\.\d+)?$/.test(raw)) return null;
+    if (!/^\d+(\.\d{1,2})?$/.test(raw)) return null; // 소수 둘째 자리까지
     const v = Number(raw);
     if (!(v > 0 && v <= 1000)) return null;
     return Math.round(v * 1e8);
@@ -55,17 +55,17 @@ const addMonths = (ym, n) => {
 // series: 오래된 달 → 보고 있는 달 순서의 월별 순자산.
 export const goalEta = (series, goal, lastMonth, windowMonths = 12) => {
     const vals = (series || []).filter(v => Number.isFinite(v));
-    const empty = { pace: 0, etaMonth: null, monthsLeft: null };
-    if (vals.length && vals[vals.length - 1] >= goal) return { status: 'achieved', ...empty };
     const win = vals.slice(-(windowMonths + 1));
-    const months = win.length - 1;
+    const months = Math.max(0, win.length - 1);
+    const empty = { pace: 0, etaMonth: null, monthsLeft: null, months };
+    if (vals.length && vals[vals.length - 1] >= goal) return { status: 'achieved', ...empty };
     if (months < 6) return { status: 'insufficient', ...empty };
     const last = win[win.length - 1];
     const pace = (last - win[0]) / months;
     if (!(pace > 0)) return { status: 'declining', ...empty, pace };
     const monthsLeft = Math.ceil((goal - last) / pace);
-    if (monthsLeft > 600) return { status: 'too-far', pace, etaMonth: null, monthsLeft };
-    return { status: 'eta', pace, monthsLeft, etaMonth: addMonths(lastMonth, monthsLeft) };
+    if (monthsLeft > 600) return { status: 'too-far', pace, etaMonth: null, monthsLeft, months };
+    return { status: 'eta', pace, monthsLeft, months, etaMonth: addMonths(lastMonth, monthsLeft) };
 };
 
 // 자산 배분 목표(%)에 맞추기 위한 자산군별 조정액. 목표 합계가 100%가 아니거나 총자산이 없으면 null.

@@ -1623,7 +1623,10 @@ import { getFirestore, doc, onSnapshot, setDoc } from 'firebase/firestore';
         const GoalEditor = ({ goal, onSave }) => {
             const [editing, setEditing] = useState(false);
             const [text, setText] = useState('');
+            const initial = String(+(goal / 1e8).toFixed(2));
             const commit = () => {
+                // 손대지 않고 닫으면 저장하지 않습니다(반올림으로 목표가 바뀌는 것 방지).
+                if (text.trim() === initial) { setEditing(false); return; }
                 const v = parseGoalEok(text);
                 if (v === 'reset') onSave(null);
                 else if (v !== null && v !== goal) onSave(v);
@@ -1633,7 +1636,7 @@ import { getFirestore, doc, onSnapshot, setDoc } from 'firebase/firestore';
                 return (
                     <span className="flex items-center gap-1 shrink-0 text-slate-400">
                         목표
-                        <input autoFocus inputMode="decimal" value={text} placeholder={String(+(goal / 1e8).toFixed(2))}
+                        <input autoFocus inputMode="decimal" value={text} placeholder={initial}
                             onChange={e => setText(e.target.value)} onBlur={commit}
                             onKeyDown={e => { if (e.key === 'Enter') commit(); if (e.key === 'Escape') setEditing(false); }}
                             aria-label="순자산 목표 (억 원)"
@@ -1643,7 +1646,7 @@ import { getFirestore, doc, onSnapshot, setDoc } from 'firebase/firestore';
                 );
             }
             return (
-                <button type="button" onClick={() => { setText(String(+(goal / 1e8).toFixed(2))); setEditing(true); }}
+                <button type="button" onClick={() => { setText(initial); setEditing(true); }}
                     title="눌러서 순자산 목표 바꾸기 (억 단위, 비우면 기본 10억)"
                     className="shrink-0 text-slate-400 hover:text-white px-1.5 py-0.5 rounded hover:bg-white/5 transition-colors">
                     목표 <KRW value={goal} className="font-semibold text-slate-200" /> <span aria-hidden="true">✎</span>
@@ -2162,13 +2165,14 @@ import { getFirestore, doc, onSnapshot, setDoc } from 'firebase/firestore';
                                         const series = fullGrowthData.filter(d => d.name <= viewDate).map(d => d.netWorth);
                                         const eta = goalEta(series, goal.goal, viewDate);
                                         const [ey, em] = (eta.etaMonth || '').split('-').map(Number);
+                                        const period = eta.months >= 12 ? '최근 1년' : `최근 ${eta.months}개월`;
                                         const span = eta.monthsLeft ? `${eta.monthsLeft >= 12 ? `${Math.floor(eta.monthsLeft / 12)}년 ` : ''}${eta.monthsLeft % 12 ? `${eta.monthsLeft % 12}개월` : ''}`.trim() : '';
                                         return (
                                             <div className="text-[12px] text-slate-400">
                                                 {eta.status === 'insufficient' && '예상 시점은 데이터가 6개월 이상 쌓이면 보여드려요'}
-                                                {eta.status === 'declining' && '최근 1년 순자산이 늘지 않아 지금 속도로는 목표에 닿지 않아요'}
-                                                {eta.status === 'too-far' && <>최근 1년 평균 월 <KRW value={eta.pace} signed /> 속도면 50년 이상 걸려요</>}
-                                                {eta.status === 'eta' && <>최근 1년 평균 월 <KRW value={eta.pace} signed className="text-slate-200" /> 속도면 <b className="text-slate-200">{ey}년 {em}월</b> 달성 예상 <span className="text-slate-500">(약 {span} 뒤)</span></>}
+                                                {eta.status === 'declining' && `${period} 순자산이 늘지 않아 지금 속도로는 목표에 닿지 않아요`}
+                                                {eta.status === 'too-far' && <>{period} 평균 월 <KRW value={eta.pace} signed /> 속도면 50년 이상 걸려요</>}
+                                                {eta.status === 'eta' && <>{period} 평균 월 <KRW value={eta.pace} signed className="text-slate-200" /> 속도면 <b className="text-slate-200">{ey}년 {em}월</b> 달성 예상 <span className="text-slate-500">(약 {span} 뒤)</span></>}
                                             </div>
                                         );
                                     })()}

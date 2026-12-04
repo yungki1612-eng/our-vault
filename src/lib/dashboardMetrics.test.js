@@ -127,3 +127,13 @@ test('rebalanceAmounts: 목표 없는 자산군은 결과에서 빠짐(목표 0%
     assert.deepEqual(r.map(x => x.key), ['A']);
     assert.equal(r[0].delta, 100);
 });
+
+test('parseGoalEok: 소수 셋째 자리 이상은 거부', () => {
+    assert.equal(parseGoalEok('12.345'), null);
+    assert.equal(parseGoalEok('12.34'), 1234000000);
+});
+
+test('goalEta: 실제 사용한 개월 수(months)를 돌려줌', () => {
+    assert.equal(goalEta([1, 2, 3, 4, 5, 6, 7], 100, '2026-01').months, 6);
+    assert.equal(goalEta(Array.from({ length: 20 }, (_, i) => i), 100, '2026-01').months, 12);
+});
