@@ -13,20 +13,21 @@ Vite + React SPA입니다. 앱 로직과 컴포넌트는 대부분 `src/App.jsx`
 |---|---|---|
 | Build | Vite (+ @vitejs/plugin-react) | 5.x |
 | UI Framework | React (npm) | 18.2.0 |
-| Styling | Tailwind CSS (CDN, `index.html`의 인라인 config) + `style.css` 테마 블록 | 3.x |
+| Styling | Tailwind CSS (PostCSS 빌드, `tailwind.config.js`) + `style.css` 테마 블록 | 3.4 |
 | Charts | Recharts (npm) | 2.5.0 |
 | Database | Firebase Firestore (npm, `firebase/compat`) | 10.x |
 | Auth | Firebase Auth — Google 로그인 (허용 계정만) | — |
 | Fonts | Outfit (body), Space Grotesk (figures) | Google Fonts |
 
-> **중요:** React·Recharts·Firebase는 npm 패키지를 `import`로 씁니다. Tailwind만 CDN이라 빌드 없이 클래스가 런타임에 생성됩니다. 변경 후 `npm run build`가 통과해야 합니다(Claude Code 훅이 자동 검사).
+> **중요:** React·Recharts·Firebase·Tailwind 모두 npm 패키지입니다. Tailwind는 빌드 시 `src/**/*.jsx`와 `index.html`에서 쓰인 클래스만 CSS로 만들므로, 클래스명을 문자열 조합(`text-${color}`)으로 만들지 말고 완성된 이름을 그대로 쓰세요. 변경 후 `npm run build`가 통과해야 합니다(Claude Code 훅이 자동 검사).
 
 ---
 
 ## Architecture
 
 ```
-index.html          — Vite 엔트리. Tailwind CDN·config, 공통 CSS, <div id="root">
+index.html          — Vite 엔트리. 공통 CSS, <div id="root">
+src/tailwind.css    — Tailwind 지시문 (style.css보다 먼저 import)
 src/main.jsx        — createRoot 마운트, style.css import
 src/App.jsx
 ├── 전역 유틸   — formatCurrency, evaluateFormula, getPreviousMonth ...
@@ -204,7 +205,9 @@ Firestore
 
 ```
 our-vault/
-├── index.html          ← Vite 엔트리 (Tailwind CDN·config, 공통 CSS)
+├── index.html          ← Vite 엔트리 (공통 CSS)
+├── tailwind.config.js  ← Tailwind 설정 (darkMode: class, 폰트)
+├── postcss.config.js   ← PostCSS (tailwindcss, autoprefixer)
 ├── src/
 │   ├── main.jsx        ← React 마운트 진입점
 │   ├── App.jsx         ← 앱 전체 로직·컴포넌트
