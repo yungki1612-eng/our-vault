@@ -4,7 +4,7 @@ import {
     LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, Legend,
     ResponsiveContainer, BarChart, Bar, ComposedChart, Area, ReferenceLine
 } from 'recharts';
-import { goalProgress, savingsRate, savingsRateStatus, comparableBudget, parseGoalEok, goalEta, rebalanceAmounts } from './lib/dashboardMetrics.js';
+import { goalProgress, savingsRate, savingsRateStatus, comparableBudget, parseGoalEok, goalEta, rebalanceAmounts, debtToAssets, debtToAssetsStatus, debtToAssetsScore } from './lib/dashboardMetrics.js';
 import { initializeApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, onAuthStateChanged, signOut } from 'firebase/auth';
 import { getFirestore, doc, onSnapshot, setDoc } from 'firebase/firestore';
@@ -1024,9 +1024,9 @@ import { getFirestore, doc, onSnapshot, setDoc } from 'firebase/firestore';
                 const savingsRate    = curr.income > 0 ? ((curr.income - curr.expense) / curr.income) * 100 : null;
                 const investRate     = curr.income > 0 ? (curr.invest / curr.income) * 100 : null;
                 const netWorthDelta  = prev !== null ? curr.netWorth - prev.netWorth : null;
-                const debtRatio      = curr.netWorth > 0 ? (curr.loans / curr.netWorth) * 100 : curr.loans > 0 ? 999 : 0;
-                const prevDebtRatio  = prev && prev.netWorth > 0 ? (prev.loans / prev.netWorth) * 100 : prev && prev.loans > 0 ? 999 : 0;
-                const debtRatioDelta = prev !== null ? debtRatio - prevDebtRatio : null;
+                const debtRatio      = debtToAssets(curr.loans, curr.assets);
+                const prevDebtRatio  = prev ? debtToAssets(prev.loans, prev.assets) : null;
+                const debtRatioDelta = debtRatio !== null && prevDebtRatio !== null ? debtRatio - prevDebtRatio : null;
                 const emergencyIdx   = curr.expense > 0 ? curr.liquid / curr.expense : null;
                 const stockContrib   = curr.income > 0 ? ((curr.stockPnl + curr.dividend) / curr.income) * 100 : null;
 
@@ -1035,7 +1035,7 @@ import { getFirestore, doc, onSnapshot, setDoc } from 'firebase/firestore';
                 score += savingsRate  !== null ? Math.min(20, Math.max(0, (savingsRate  / 20) * 20)) : 10;
                 score += investRate   !== null ? Math.min(15, Math.max(0, (investRate   / 15) * 15)) : 7.5;
                 score += netWorthDelta !== null ? (netWorthDelta >= 0 ? 15 : Math.max(0, 15 + (netWorthDelta / (Math.abs((prev && prev.netWorth) || 1))) * 15)) : 7.5;
-                score += debtRatio <= 40 ? 15 : debtRatio >= 200 ? 0 : Math.max(0, 15 - ((debtRatio - 40) / 160) * 15);
+                score += debtToAssetsScore(debtRatio);
                 score += emergencyIdx !== null ? Math.min(10, (emergencyIdx / 6) * 10) : 5;
                 score += stockContrib !== null ? (stockContrib >= 0 ? Math.min(10, stockContrib / 2) : 0) : 5;
                 score = Math.round(Math.min(100, Math.max(0, score)));
@@ -1050,7 +1050,7 @@ import { getFirestore, doc, onSnapshot, setDoc } from 'firebase/firestore';
                     { key: 'savingsRate',   label: '저축률',           value: savingsRate,   format: v => `${v.toFixed(1)}%`,                      bar: savingsRate !== null ? Math.min(100, Math.max(0, (savingsRate / 40) * 100)) : 50, status: savingsRate === null ? 'na' : savingsRate >= 20 ? 'good' : savingsRate >= 10 ? 'warn' : 'bad', hint: '(수입−지출)÷수입. 20% 이상 권장.',         arrow: null, invertArrow: false },
                     { key: 'investRate',    label: '투자 집중도',      value: investRate,    format: v => `${v.toFixed(1)}%`,                      bar: investRate !== null ? Math.min(100, Math.max(0, (investRate / 30) * 100)) : 50,   status: investRate === null ? 'na' : investRate >= 15 ? 'good' : investRate >= 5 ? 'warn' : 'bad',     hint: '투자금÷수입. 15% 이상 권장.',               arrow: null, invertArrow: false },
                     { key: 'netWorthDelta', label: '순자산 증가',      value: netWorthDelta, format: v => <KRW value={Math.round(v)} signed />, bar: netWorthDelta !== null && prev && Math.abs(prev.netWorth) > 0 ? Math.min(100, Math.max(0, (netWorthDelta / Math.abs(prev.netWorth)) * 1000 + 50)) : 50, status: netWorthDelta === null ? 'na' : netWorthDelta > 0 ? 'good' : netWorthDelta === 0 ? 'warn' : 'bad', hint: '이번달 순자산(자산−부채) 변화액.', arrow: netWorthDelta !== null ? (netWorthDelta >= 0 ? '↑' : '↓') : null, invertArrow: false },
-                    { key: 'debtRatio',     label: '부채비율',         value: debtRatio,     format: v => v >= 900 ? 'N/A' : `${v.toFixed(1)}%`,   bar: Math.min(100, Math.max(0, (debtRatio / 200) * 100)),  status: debtRatio < 40 ? 'good' : debtRatio < 100 ? 'warn' : 'bad', hint: '부채÷순자산. 40% 미만 권장.',  arrow: debtRatioDelta !== null ? (debtRatioDelta <= 0 ? '↓' : '↑') : null, arrowGood: debtRatioDelta !== null && debtRatioDelta <= 0, invertArrow: true },
+                    { key: 'debtRatio',     label: '부채비율',         value: debtRatio,     format: v => v === null ? 'N/A' : `${v.toFixed(1)}%`,   bar: debtRatio === null ? 100 : Math.min(100, Math.max(0, debtRatio)),  status: debtToAssetsStatus(debtRatio), hint: '부채÷총자산. 40% 이하 권장.',  arrow: debtRatioDelta !== null ? (debtRatioDelta <= 0 ? '↓' : '↑') : null, arrowGood: debtRatioDelta !== null && debtRatioDelta <= 0, invertArrow: true },
                     { key: 'emergency',     label: '비상금 지수',      value: emergencyIdx,  format: v => `${v.toFixed(1)}개월`,                   bar: emergencyIdx !== null ? Math.min(100, (emergencyIdx / 12) * 100) : 50, status: emergencyIdx === null ? 'na' : emergencyIdx >= 6 ? 'good' : emergencyIdx >= 3 ? 'warn' : 'bad', hint: '유동자산÷월지출. 6개월 이상 권장.', arrow: null, invertArrow: false },
                     { key: 'stockContrib',  label: '주식수익 기여율',  value: stockContrib,  format: v => `${v >= 0 ? '+' : ''}${v.toFixed(1)}%`,  bar: stockContrib !== null ? Math.min(100, Math.max(0, (stockContrib / 20) * 100 + 50)) : 50, status: stockContrib === null ? 'na' : stockContrib > 5 ? 'good' : stockContrib >= 0 ? 'warn' : 'bad', hint: '(주식손익+배당)÷수입.',           arrow: stockContrib !== null ? (stockContrib >= 0 ? '↑' : '↓') : null, invertArrow: false },
                 ];
@@ -1061,7 +1061,7 @@ import { getFirestore, doc, onSnapshot, setDoc } from 'firebase/firestore';
                 if (emergencyIdx !== null && emergencyIdx < 6) summaryParts.push(`비상금이 ${emergencyIdx.toFixed(1)}개월치로 권장 기준(6개월)에 미치지 못합니다.`);
 
                 const recommendations = [];
-                if (debtRatio >= 40)                           recommendations.push({ icon: '🏦', text: `부채비율 ${debtRatio >= 900 ? 'N/A' : debtRatio.toFixed(1) + '%'}로 대출 상환 검토를 권장합니다.` });
+                if (debtRatio === null || debtRatio > 40)                           recommendations.push({ icon: '🏦', text: `부채비율 ${debtRatio === null ? 'N/A' : debtRatio.toFixed(1) + '%'}로 대출 상환 검토를 권장합니다.` });
                 if (savingsRate !== null && savingsRate < 20)  recommendations.push({ icon: '💰', text: `저축률 ${savingsRate.toFixed(1)}%로 지출 절감이 필요합니다.` });
                 if (emergencyIdx !== null && emergencyIdx < 3) recommendations.push({ icon: '⚡', text: `비상금이 ${emergencyIdx.toFixed(1)}개월치로 매우 부족합니다. 즉시 확충 권장.` });
                 if (investRate !== null && investRate < 5)     recommendations.push({ icon: '📈', text: `투자 비율이 ${investRate.toFixed(1)}%로 낮습니다. 투자 확대를 고려하세요.` });
@@ -1211,7 +1211,7 @@ import { getFirestore, doc, onSnapshot, setDoc } from 'firebase/firestore';
                 const netWorth = totalAssets - totalLoans;
                 const savingsRate  = income > 0 ? ((income - expense) / income) * 100 : null;
                 const investRate   = income > 0 ? (invest / income) * 100 : null;
-                const debtRatio    = netWorth > 0 ? (totalLoans / netWorth) * 100 : (totalLoans > 0 ? 999 : 0);
+                const debtRatio    = debtToAssets(totalLoans, totalAssets);
                 const emergencyIdx = expense > 0 ? liquid / expense : null;
                 const stockContrib = income > 0 ? ((stockPnl + dividend) / income) * 100 : null;
                 const hasData = (monthData.assets || []).length > 0 && (monthData.budget || []).length > 0;
@@ -1235,7 +1235,7 @@ import { getFirestore, doc, onSnapshot, setDoc } from 'firebase/firestore';
                     s += metrics.savingsRate !== null ? Math.min(20, Math.max(0, (metrics.savingsRate / 20) * 20)) : 10;
                     s += metrics.investRate !== null ? Math.min(15, Math.max(0, (metrics.investRate / 15) * 15)) : 7.5;
                     s += netWorthDelta !== null ? (netWorthDelta >= 0 ? 15 : Math.max(0, 15 + (netWorthDelta / Math.abs(prevMetrics?.netWorth || 1)) * 15)) : 7.5;
-                    s += metrics.debtRatio <= 40 ? 15 : metrics.debtRatio >= 200 ? 0 : Math.max(0, 15 - ((metrics.debtRatio - 40) / 160) * 15);
+                    s += debtToAssetsScore(metrics.debtRatio);
                     s += metrics.emergencyIdx !== null ? Math.min(10, (metrics.emergencyIdx / 6) * 10) : 5;
                     s += metrics.stockContrib !== null ? (metrics.stockContrib >= 0 ? Math.min(10, metrics.stockContrib / 2) : 0) : 5;
                     score = Math.round(Math.min(100, Math.max(0, s)));
@@ -1255,7 +1255,8 @@ import { getFirestore, doc, onSnapshot, setDoc } from 'firebase/firestore';
                 const totalExpense = monthsWithData.reduce((s, m) => s + m.metrics.expense, 0);
                 const totalInvest  = monthsWithData.reduce((s, m) => s + m.metrics.invest, 0);
                 const avgSavings   = totalIncome > 0 ? ((totalIncome - totalExpense) / totalIncome) * 100 : null;
-                const avgDebtRatio = monthsWithData.reduce((s, m) => s + m.metrics.debtRatio, 0) / monthsWithData.length;
+                const debtRatios   = monthsWithData.map(m => m.metrics.debtRatio).filter(v => v !== null);
+                const avgDebtRatio = debtRatios.length > 0 ? debtRatios.reduce((s, v) => s + v, 0) / debtRatios.length : null;
                 // 연간 순자산 변화: 마지막 달 - 1년전 같은 달
                 const lastM = monthsWithData[monthsWithData.length - 1];
                 const firstM = monthsWithData[0];
@@ -1296,7 +1297,7 @@ import { getFirestore, doc, onSnapshot, setDoc } from 'firebase/firestore';
                                 { label: '연간 순자산 변화', value: annualKPI.netWorthDelta, format: v => <KRW value={Math.round(v)} signed />, color: annualKPI.netWorthDelta >= 0 ? 'text-rose-400' : 'text-[#4e8ff8]', icon: Icons.TrendingUp, sub: `${annualKPI.monthCount}개월 누적` },
                                 { label: '연평균 저축률', value: annualKPI.avgSavings, format: v => `${v.toFixed(1)}%`, color: annualKPI.avgSavings >= 20 ? 'text-emerald-400' : annualKPI.avgSavings >= 10 ? 'text-amber-400' : 'text-rose-400', icon: Icons.Coins, sub: '목표 20% 이상' },
                                 { label: '연간 총 투자금액', value: annualKPI.totalInvest, format: v => <KRW value={v} />, color: 'text-indigo-400', icon: Icons.CandlestickChart, sub: `수입 대비 ${annualKPI.totalIncome > 0 ? ((annualKPI.totalInvest/annualKPI.totalIncome)*100).toFixed(1) : 0}%` },
-                                { label: '평균 부채비율', value: annualKPI.avgDebtRatio, format: v => v >= 900 ? 'N/A' : `${v.toFixed(1)}%`, color: annualKPI.avgDebtRatio < 40 ? 'text-emerald-400' : annualKPI.avgDebtRatio < 100 ? 'text-amber-400' : 'text-rose-400', icon: Icons.Building2, sub: '목표 40% 미만' },
+                                { label: '평균 부채비율', value: annualKPI.avgDebtRatio, format: v => v === null ? 'N/A' : `${v.toFixed(1)}%`, color: { good: 'text-emerald-400', warn: 'text-amber-400', bad: 'text-rose-400' }[debtToAssetsStatus(annualKPI.avgDebtRatio)], icon: Icons.Building2, sub: '총자산 대비 · 목표 40% 이하' },
                             ].map((kpi, i) => (
                                 <GlassCard key={i} className="p-4 flex flex-col gap-2">
                                     <div className="flex items-center justify-between">
@@ -1969,13 +1970,8 @@ import { getFirestore, doc, onSnapshot, setDoc } from 'firebase/firestore';
                 const assets = (d?.assets || []).filter(a => !isItemHidden(a, 'assets', safeData.meta)).reduce((a,b)=>a+(evaluateFormula(b.value) || 0), 0);
                 const loans = (d?.loans || []).filter(l => normalizeCategory(l.category, 'loans') !== 'LEASE' && !isItemHidden(l, 'loans', safeData.meta)).reduce((a,b)=>a+(evaluateFormula(b.amount) || 0), 0);
                 const netAssets = assets - loans;
-                let dr = 0;
-                if (netAssets <= 0) {
-                    dr = loans > 0 ? 400 : 0;
-                } else {
-                    dr = Math.min((loans / netAssets) * 100, 400);
-                }
-                return { name: month, assets: assets, netWorth: netAssets, debtRatio: parseFloat(dr.toFixed(1)) };
+                const dr = debtToAssets(loans, assets);
+                return { name: month, assets: assets, netWorth: netAssets, debtRatio: dr === null ? null : parseFloat(dr.toFixed(1)) };
             }), [safeData, allMonths]);
             const recentMonths = useMemo(() => allMonths.slice(Math.max(0, allMonths.indexOf(viewDate) - 11), allMonths.indexOf(viewDate) + 1), [allMonths, viewDate]);
             const assetGrowthData = useMemo(() => recentMonths.map(month => {
@@ -2289,8 +2285,8 @@ import { getFirestore, doc, onSnapshot, setDoc } from 'firebase/firestore';
                             const savingsScore = Math.min(100, (savingsRateVal / 30) * 100);
 
                             // 2. 부채 건전성: 부채비율이 낮을수록 高 (0% → 100점, 100% 이상 → 0점)
-                            const debtRatioVal = netWorth > 0 ? (liabilitiesExclJeonse / netWorth) * 100 : (liabilitiesExclJeonse > 0 ? 999 : 0);
-                            const debtScore = Math.max(0, 100 - Math.min(debtRatioVal, 100));
+                            const debtRatioVal = debtToAssets(liabilitiesExclJeonse, totalAssets);
+                            const debtScore = Math.max(0, 100 - Math.min(debtRatioVal ?? 100, 100));
 
                             // 3. 유동성: 비상금 지수 (현금성자산 / 월지출), 6개월 → 100점
                             const emgNum = monthlyExpense > 0 ? liquidAssets / monthlyExpense : 0;
@@ -2312,14 +2308,13 @@ import { getFirestore, doc, onSnapshot, setDoc } from 'firebase/firestore';
                             const prevLiquid = prevMonthData ? (prevMonthData.assets || []).filter(a => normalizeCategory(a.category, 'assets') === 'SAVINGS' && !isItemHidden(a, 'assets', safeData.meta)).reduce((s, a) => s + (evaluateFormula(a.value) || 0), 0) : 0;
                             const prevIncome = prevMonthData ? (prevMonthData.budget || []).filter(b => normalizeCategory(b.category, 'budget') === 'INCOME' && !isItemHidden(b, 'budget', safeData.meta)).reduce((s, b) => s + (evaluateFormula(b.amount) || 0), 0) : 0;
                             const prevExpense = prevMonthData ? (prevMonthData.budget || []).filter(b => normalizeCategory(b.category, 'budget') === 'EXPENSE' && !isItemHidden(b, 'budget', safeData.meta)).reduce((s, b) => s + (evaluateFormula(b.amount) || 0), 0) : 0;
-                            const prevNetWorthCalc = prevMonthNetWorth || 0;
                             const prevLiab = prevMonthData ? (prevMonthData.loans || []).filter(l => normalizeCategory(l.category, 'loans') !== 'LEASE' && !isItemHidden(l, 'loans', safeData.meta)).reduce((s, l) => s + (evaluateFormula(l.amount) || 0), 0) : 0;
                             const prevAssetTotal = prevMonthAssets || 0;
 
                             const prevSavingsRate = prevIncome > 0 ? Math.max(0, (prevIncome - prevExpense) / prevIncome * 100) : 0;
                             const prevSavingsScore = Math.min(100, (prevSavingsRate / 30) * 100);
-                            const prevDebtRatio = prevNetWorthCalc > 0 ? (prevLiab / prevNetWorthCalc) * 100 : (prevLiab > 0 ? 999 : 0);
-                            const prevDebtScore = Math.max(0, 100 - Math.min(prevDebtRatio, 100));
+                            const prevDebtRatio = debtToAssets(prevLiab, prevAssetTotal);
+                            const prevDebtScore = Math.max(0, 100 - Math.min(prevDebtRatio ?? 100, 100));
                             const prevEmg = prevExpense > 0 ? prevLiquid / (prevExpense) : 0;
                             const prevLiquidityScore = Math.min(100, (prevEmg / 6) * 100);
                             const prevGrowthRate = prevTotalAssets > 0 && prevAssetTotal > 0 ? ((prevAssetTotal - prevTotalAssets) / prevTotalAssets) * 100 : 0;
@@ -2327,7 +2322,7 @@ import { getFirestore, doc, onSnapshot, setDoc } from 'firebase/firestore';
 
                             const radarData = [
                                 { axis: '저축률', curr: Math.round(savingsScore), prev: Math.round(prevSavingsScore), fullMark: 100, raw: `${savingsRateVal.toFixed(1)}%`, tip: '목표 30%' },
-                                { axis: '부채건전성', curr: Math.round(debtScore), prev: Math.round(prevDebtScore), fullMark: 100, raw: `DR ${debtRatioVal > 900 ? '∞' : debtRatioVal.toFixed(0)}%`, tip: '낮을수록 好' },
+                                { axis: '부채건전성', curr: Math.round(debtScore), prev: Math.round(prevDebtScore), fullMark: 100, raw: debtRatioVal === null ? 'N/A' : `${debtRatioVal.toFixed(0)}%`, tip: '부채÷총자산, 낮을수록 좋음' },
                                 { axis: '유동성', curr: Math.round(liquidityScore), prev: Math.round(prevLiquidityScore), fullMark: 100, raw: `${emgNum.toFixed(1)}개월`, tip: '목표 6개월' },
                                 { axis: '분산투자', curr: Math.round(diversifyScore), prev: Math.round(diversifyScore), fullMark: 100, raw: `${activeCatCount}/5 카테고리`, tip: '5종 보유 시 100점' },
                                 { axis: '자산성장', curr: Math.round(growthScore), prev: Math.round(prevGrowthScore), fullMark: 100, raw: `YoY ${assetGrowthRate.toFixed(1)}%`, tip: '목표 YoY 10%' },
@@ -2485,7 +2480,7 @@ import { getFirestore, doc, onSnapshot, setDoc } from 'firebase/firestore';
             ['hero', 'net_worth_drivers', 'month_cashflow', 'financial_indicators', 'portfolio', 'growth', 'loan_status', 'loan_trend', 'cashflow', 'yearly_ratio', 'lifetime_earnings']
                 .forEach(id => { cards[id] = renderDashboardCard(id); });
             const prevMonthLiabilities = prevMonthData ? (prevMonthAssets || 0) - (prevMonthNetWorth || 0) : null;
-            const kpiDebtRatio = netWorth > 0 ? (liabilitiesExclJeonse / netWorth) * 100 : null;
+            const kpiDebtRatio = debtToAssets(liabilitiesExclJeonse, totalAssets);
             // 카드를 감싸는 칸. 첫 등장 때만 짧게 떠오르고, 순서대로 조금씩 늦게 나옵니다.
             let cellIndex = 0;
             const Cell = ({ id, className = '' }) => {
@@ -2505,7 +2500,7 @@ import { getFirestore, doc, onSnapshot, setDoc } from 'firebase/firestore';
                             </KpiCard>
                             <KpiCard label="총 부채" value={liabilitiesExclJeonse} valueClass="text-rose-400">
                                 <div><DeltaLine label="전월" diff={prevMonthData ? liabilitiesExclJeonse - prevMonthLiabilities : null} base={prevMonthLiabilities} /></div>
-                                <div className="text-slate-400 truncate">부채비율 {kpiDebtRatio === null ? '—' : `${Math.round(kpiDebtRatio)}%`} · 순자산 대비</div>
+                                <div className="text-slate-400 truncate">부채비율 {kpiDebtRatio === null ? '—' : `${Math.round(kpiDebtRatio)}%`} · 총자산 대비</div>
                             </KpiCard>
                             <KpiCard label={`투자수익 (${viewYear} YTD)`} value={ytdInvest.ytdInvestProfit}>
                                 <div><DeltaLine label="전년 동기" diff={ytdInvest.hasPrevYtd ? ytdInvest.ytdInvestProfit - ytdInvest.prevYtdInvestProfit : null} base={ytdInvest.prevYtdInvestProfit} /></div>

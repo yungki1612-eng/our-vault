@@ -81,3 +81,24 @@ export const rebalanceAmounts = (items, targets) => {
             return { key: it.key, delta: (t / 100) * total - (it.value || 0), diffPct: ((it.value || 0) / total) * 100 - t };
         });
 };
+
+// 부채비율(가계 기준) = 부채 ÷ 총자산 × 100. 부채만 있고 자산이 없으면 계산할 수 없어 null.
+export const debtToAssets = (loans, assets) => {
+    const l = Number(loans) || 0;
+    const a = Number(assets) || 0;
+    if (a > 0) return (l / a) * 100;
+    return l > 0 ? null : 0;
+};
+
+// 40% 이하 양호(재무설계 권장선), 70% 미만 주의, 그 이상 위험.
+export const debtToAssetsStatus = (ratio) => {
+    if (ratio === null || ratio === undefined || Number.isNaN(ratio)) return 'bad';
+    if (ratio <= 40) return 'good';
+    return ratio < 70 ? 'warn' : 'bad';
+};
+
+// 리포트 점수: 40% 이하 만점 → 100%(부채 = 자산)에서 0점.
+export const debtToAssetsScore = (ratio, max = 15) => {
+    if (ratio === null || ratio === undefined || Number.isNaN(ratio)) return 0;
+    return max * Math.min(1, Math.max(0, (100 - ratio) / 60));
+};

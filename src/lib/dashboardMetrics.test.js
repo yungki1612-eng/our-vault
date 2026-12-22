@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { DEFAULT_NET_WORTH_GOAL, goalProgress, savingsRate, savingsRateStatus, comparableBudget, parseGoalEok, goalEta, rebalanceAmounts } from './dashboardMetrics.js';
+import { DEFAULT_NET_WORTH_GOAL, goalProgress, savingsRate, savingsRateStatus, comparableBudget, parseGoalEok, goalEta, rebalanceAmounts, debtToAssets, debtToAssetsStatus, debtToAssetsScore } from './dashboardMetrics.js';
 
 const near = (a, b) => Math.abs(a - b) < 1e-9;
 
@@ -136,4 +136,16 @@ test('parseGoalEok: 소수 셋째 자리 이상은 거부', () => {
 test('goalEta: 실제 사용한 개월 수(months)를 돌려줌', () => {
     assert.equal(goalEta([1, 2, 3, 4, 5, 6, 7], 100, '2026-01').months, 6);
     assert.equal(goalEta(Array.from({ length: 20 }, (_, i) => i), 100, '2026-01').months, 12);
+});
+
+test('debtToAssets: 부채 ÷ 총자산, 자산이 없으면 null', () => {
+    assert.equal(debtToAssets(50, 200), 25);
+    assert.equal(debtToAssets(120, 100), 120); // 순자산이 마이너스여도 계산됨
+    assert.equal(debtToAssets(0, 0), 0);
+    assert.equal(debtToAssets(10, 0), null);
+});
+
+test('debtToAssetsStatus / Score: 경계값', () => {
+    assert.deepEqual([40, 40.1, 69.9, 70, null].map(debtToAssetsStatus), ['good', 'warn', 'warn', 'bad', 'bad']);
+    assert.deepEqual([0, 40, 70, 100, 150, null].map(r => debtToAssetsScore(r)), [15, 15, 7.5, 0, 0, 0]);
 });

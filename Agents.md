@@ -98,7 +98,7 @@ style.css           — 전역 스타일 + 클로드 뉴트럴 테마(라이트/
 | `KpiCard` | 히어로 오른쪽 KPI 카드(총 보유자산·총 부채·투자수익 YTD). 순자산은 히어로 카드가 보여줌. |
 | `DashSection` | 대시보드 주제 묶음(소제목 + 부제 + 3칸 그리드). |
 | 이번 달 현금흐름 | `renderDashboardCard('month_cashflow')`. 그 달 수입·지출·저축·투자(수입·지출은 전월 대비) + 적립률 (저축+투자)÷수입 막대(`STATUS_COLORS`, 30%↑ 양호·15%↑ 주의). 값은 `sumBudgetMonth()` — 월별 현금흐름 차트(`cashFlowData`)와 같은 함수. |
-| `src/lib/dashboardMetrics.js` | 대시보드 계산 순수 함수: `goalProgress`(목표 없으면 10억), `savingsRate`, `savingsRateStatus`, `comparableBudget`(빈 전월 예산은 비교 안 함), `parseGoalEok`(억 단위 입력), `goalEta`(최근 12개월 평균 월 증가액으로 목표 달성 월 예측, 6개월 미만이면 안 보여줌), `rebalanceAmounts`(목표 합 100%일 때 자산군별 조정액). `npm test`(Node 내장 테스트)로 검증. |
+| `src/lib/dashboardMetrics.js` | 대시보드 계산 순수 함수: `goalProgress`(목표 없으면 10억), `savingsRate`, `savingsRateStatus`, `comparableBudget`(빈 전월 예산은 비교 안 함), `parseGoalEok`(억 단위 입력), `goalEta`(최근 12개월 평균 월 증가액으로 목표 달성 월 예측, 6개월 미만이면 안 보여줌), `rebalanceAmounts`(목표 합 100%일 때 자산군별 조정액), `debtToAssets`·`debtToAssetsStatus`·`debtToAssetsScore`(부채비율 = 부채÷총자산, 자산 없이 부채만 있으면 null). `npm test`(Node 내장 테스트)로 검증. |
 | `GoalEditor` | 히어로 목표 줄의 "목표 N억 ✎" 버튼. 억 단위 입력, 빈칸 저장 시 기본값(10억)으로 되돌림. `meta.goals.netWorth`에 원 단위로 저장 |
 | `NetWorthDriversCard` | 이번 달 순자산 변화 요인(자산군별 증감 + 부채 상환/증가). |
 | `AssetAllocationCard` | 자산군별 현재 비중 vs 목표 비중(`meta.assetAllocationTargets`, 카테고리 키별 %). 5%p 이상 이탈 시 강조. |
@@ -231,6 +231,7 @@ our-vault/
 
 | 날짜 | 변경 내용 |
 |---|---|
+| 2026-12-22 | **부채비율 기준 변경**: 부채÷순자산 → 부채÷총자산(가계 기준). 40% 이하 양호·70% 이상 위험. 순자산이 0에 가까울 때 값이 튀어 차트가 400%에 고정되던 문제 해결. 계산은 `debtToAssets()` 하나로 통일 |
 | 2026-12-05 | **3단계 재테크 기능(1차)**: 순자산 목표 편집(`GoalEditor`), 목표 달성 예상 시점(최근 1년 평균 월 증가액 기준), 자산 배분 목표 합 100%일 때 리밸런싱 금액 표시. 다크 모드에서 `white/1·3·6·8` 투명도 클래스가 생성되지 않아 테두리가 하얗게 보이던 문제 수정(`tailwind.config.js` opacity 확장) |
 | 2026-12-05 | **대시보드 디자인 개선**: 순자산 히어로(자산 흐름 차트 + 목표선 + 목표 달성률) + 오른쪽 KPI 3개, 이번 달 줄(변화 요인·**이번 달 현금흐름** 신규·재무건전성), 자산·대출·현금흐름 주제별 묶음으로 고정 배치. 드래그 재배치·'카드 배치 기본값으로'·`packCardRows`·`MiniSparkline` 삭제. 카드 제목 아이콘 제거, 기능성 글자 11px 이상, 차트 툴팁을 테마 색으로 통일(라이트: 흰 배경). `현금흐름 내역` → `월별 현금흐름`. 안 쓰는 CSS(옛 레이아웃·blob·neon·미사용 테마 덮어쓰기) 삭제, CSS gzip 9.4→7.5KB. `npm test` 추가 |
 | 2026-12-04 | **속도 개선**: 미사용 편집기(엑셀형 시트·CSV·대출 계산기)·카드·아이콘 삭제(`App.jsx` 4,815→약 3,050줄). Tailwind CDN → 빌드 시 CSS(v3.4, PostCSS). Firebase compat → modular(gzip 156→102KB). 저장 칩 30초 시계를 `SyncStatusChips`로 분리, `Dashboard`를 `React.memo`로 감싸고 `key={lastUpdated}` 재생성 제거 → 데이터가 바뀌어도 차트 기간 선택 유지. Sheets 자동 동기화가 내용이 같으면 화면을 다시 그리지 않음. 클라우드 수신 시 '저장 중…'에 멈추던 버그 수정. 첫 로딩 JS+CSS gzip 약 351KB(+Tailwind CDN 런타임) → 약 300KB |
