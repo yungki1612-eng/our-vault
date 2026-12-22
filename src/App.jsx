@@ -5,6 +5,7 @@ import {
     ResponsiveContainer, BarChart, Bar, ComposedChart, Area, ReferenceLine
 } from 'recharts';
 import { goalProgress, savingsRate, savingsRateStatus, comparableBudget, parseGoalEok, goalEta, rebalanceAmounts, debtToAssets, debtToAssetsStatus, debtToAssetsScore } from './lib/dashboardMetrics.js';
+import { SHEET_TABS, resolveSheetTabs } from './lib/sheetTabs.js';
 import { initializeApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, onAuthStateChanged, signOut } from 'firebase/auth';
 import { getFirestore, doc, onSnapshot, setDoc } from 'firebase/firestore';
@@ -331,14 +332,6 @@ import { getFirestore, doc, onSnapshot, setDoc } from 'firebase/firestore';
 
         // --- Google Sheets Service ---
         const DEFAULT_SPREADSHEET_ID = '1jINVTkUif3YjgUiS3K_Qx3rTDK-bs1SZF3N0oKLguzU';
-        const SHEET_RANGES = [
-            'Asset_Raw',
-            'IncomeExpense_Raw',
-            'Loan_Raw',
-            'Profit_Raw',
-            'Salary_Raw',
-            'lotto'
-        ];
 
         const normalizePersonName = (name) => {
             const clean = String(name || '').trim();
@@ -392,8 +385,8 @@ import { getFirestore, doc, onSnapshot, setDoc } from 'firebase/firestore';
         const buildFinancialDataFromSheets = (sheetsData, currentData) => {
             const newData = JSON.parse(JSON.stringify(currentData));
             
-            // 1. Process Asset_Raw
-            const assetRows = sheetsData['Asset_Raw'] || [];
+            // 1. Process Asset
+            const assetRows = sheetsData['Asset'] || [];
             const assetMonths = {};
             if (assetRows.length > 0) {
                 const header = assetRows[0];
@@ -431,8 +424,8 @@ import { getFirestore, doc, onSnapshot, setDoc } from 'firebase/firestore';
                 }
             }
             
-            // 2. Process IncomeExpense_Raw
-            const ieRows = sheetsData['IncomeExpense_Raw'] || [];
+            // 2. Process IncomeExpense
+            const ieRows = sheetsData['IncomeExpense'] || [];
             const ieMonths = {};
             if (ieRows.length > 0) {
                 const header = ieRows[0];
@@ -470,8 +463,8 @@ import { getFirestore, doc, onSnapshot, setDoc } from 'firebase/firestore';
                 }
             }
             
-            // 3. Process Loan_Raw
-            const loanRows = sheetsData['Loan_Raw'] || [];
+            // 3. Process Loan
+            const loanRows = sheetsData['Loan'] || [];
             const loanMonths = {};
             if (loanRows.length > 0) {
                 const header = loanRows[0];
@@ -514,8 +507,8 @@ import { getFirestore, doc, onSnapshot, setDoc } from 'firebase/firestore';
                 }
             }
             
-            // 4. Process Profit_Raw
-            const profitRows = sheetsData['Profit_Raw'] || [];
+            // 4. Process Profit
+            const profitRows = sheetsData['Profit'] || [];
             const profitMonths = {};
             if (profitRows.length > 0) {
                 const header = profitRows[0];
@@ -555,8 +548,8 @@ import { getFirestore, doc, onSnapshot, setDoc } from 'firebase/firestore';
                 }
             }
             
-            // 5. Process Salary_Raw
-            const salaryData = parseSalarySheet(sheetsData['Salary_Raw']);
+            // 5. Process Salary
+            const salaryData = parseSalarySheet(sheetsData['Salary']);
             if (salaryData) {
                 newData.salary = salaryData;
             }
@@ -599,29 +592,19 @@ import { getFirestore, doc, onSnapshot, setDoc } from 'firebase/firestore';
                 });
                 const existingSheetTitles = (metaResponse.result.sheets || []).map(s => s.properties.title);
                 
-                // Filter ranges to fetch only those that actually exist in the spreadsheet
-                const validRanges = SHEET_RANGES.filter(range => existingSheetTitles.includes(range));
-                
-                if (validRanges.length === 0) {
-                    return {};
+                // 탭이 하나라도 없으면 중단합니다. 그대로 진행하면 그 항목이 모든 달에서 빈 값으로 덮어써집니다.
+                const { found, missing } = resolveSheetTabs(existingSheetTitles);
+                if (missing.length > 0) {
+                    throw new Error(`시트에서 ${missing.join(', ')} 탭을 찾지 못했어요. 탭 이름을 확인해 주세요. 기존 데이터는 그대로 유지됩니다.`);
                 }
 
                 const response = await window.gapi.client.sheets.spreadsheets.values.batchGet({
                     spreadsheetId: spreadsheetId,
-                    ranges: validRanges,
+                    ranges: SHEET_TABS.map(tab => `'${found[tab]}'`),
                 });
                 const valueRanges = response.result.valueRanges;
                 const sheetsData = {};
-                
-                // Map results back to original SHEET_RANGES, defaulting to empty for missing sheets
-                SHEET_RANGES.forEach(range => {
-                    const validIdx = validRanges.indexOf(range);
-                    if (validIdx !== -1) {
-                        sheetsData[range] = valueRanges[validIdx]?.values || [];
-                    } else {
-                        sheetsData[range] = [];
-                    }
-                });
+                SHEET_TABS.forEach((tab, idx) => { sheetsData[tab] = valueRanges[idx]?.values || []; });
                 return sheetsData;
             } catch (err) {
                 console.error('Error fetching sheets:', err);
@@ -890,6 +873,9 @@ import { getFirestore, doc, onSnapshot, setDoc } from 'firebase/firestore';
                                         {sheetSyncStatus.status.toUpperCase()}
                                     </span>
                                 </div>
+                                {sheetSyncStatus.status === 'error' && sheetSyncStatus.error && (
+                                    <p className="text-[12px] text-rose-400 leading-relaxed" role="alert">{sheetSyncStatus.error}</p>
+                                )}
                                 <div className="flex justify-between py-1.5 border-b border-white/5">
                                     <span className="text-slate-400">Last Synced</span>
                                     <span className="text-slate-200">{formatLastSync(sheetSyncStatus.lastSync)}</span>
@@ -931,7 +917,7 @@ import { getFirestore, doc, onSnapshot, setDoc } from 'firebase/firestore';
                         </h3>
                         
                         <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-                            {SHEET_RANGES.map(range => {
+                            {SHEET_TABS.map(range => {
                                 const details = sheetSyncStatus.sheets?.[range];
                                 const hasData = details && details.rows > 0;
                                 return (
